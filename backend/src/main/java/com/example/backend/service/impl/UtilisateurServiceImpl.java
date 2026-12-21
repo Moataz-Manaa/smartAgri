@@ -110,11 +110,48 @@ public class UtilisateurServiceImpl implements UtilisateurService {
 
         compte.setEnabled(true);
 
-        return convertirEnResponse(
+        UtilisateurResponse response = convertirEnResponse(
                 utilisateur,
                 compte,
                 request.getRole()
         );
+
+        // Le compte est utilisable même si l'e-mail ne part pas :
+        // l'administrateur pourra renvoyer l'invitation.
+        try {
+            compteKeycloakService.envoyerInvitation(keycloakId);
+            response.setInvitationEnvoyee(true);
+
+        } catch (RuntimeException exception) {
+            log.warn(
+                    "Invitation non envoyée pour le compte Keycloak {}",
+                    keycloakId,
+                    exception
+            );
+            response.setInvitationEnvoyee(false);
+        }
+
+        return response;
+    }
+
+    @Override
+    public void envoyerInvitation(Long id) {
+        autorisationService.verifierAdministrateur();
+
+        Utilisateur utilisateur = rechercherUtilisateur(id);
+
+        UserRepresentation compte =
+                compteKeycloakService.consulter(utilisateur.getKeycloakId());
+
+        // Keycloak refuse le lien d'un compte désactivé : on le dit clairement.
+        if (!Boolean.TRUE.equals(compte.isEnabled())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Activez le compte avant d’envoyer l’invitation"
+            );
+        }
+
+        compteKeycloakService.envoyerInvitation(utilisateur.getKeycloakId());
     }
 
     @Override

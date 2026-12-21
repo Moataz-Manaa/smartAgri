@@ -6,10 +6,11 @@ import { ParcelleService } from '../../../core/services/parcelle';
 import { RouterLink } from '@angular/router';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { AuthService } from '../../../core/services/auth';
+import { IconeModifier } from '../../../shared/components/icone-modifier/icone-modifier';
 
 @Component({
   selector: 'app-parcelle-liste',
-  imports: [RouterLink, Pagination],
+  imports: [RouterLink, Pagination, IconeModifier],
   templateUrl: './parcelle-liste.html',
   styleUrl: './parcelle-liste.css',
 })

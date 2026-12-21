@@ -15,6 +15,9 @@ public interface CompteKeycloakService {
 
     void supprimer(String keycloakId);
 
+    /** Envoie l'e-mail d'invitation : identifiant et lien pour choisir le mot de passe. */
+    void envoyerInvitation(String keycloakId);
+
     Role consulterRole(String keycloakId);
 
 void modifier(

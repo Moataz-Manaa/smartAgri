@@ -37,3 +37,7 @@ Thumbs.db
 !/backend/
 !/frontend/
 !/keycloak/
+!/docker-compose.yml
+!/docker-compose.sonar.yml
+!/Jenkinsfile
+!/.env.example

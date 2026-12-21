@@ -1,21 +1,37 @@
-import { Component, Input, OnChanges, OnDestroy, inject, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, forkJoin } from 'rxjs';
 import { RecolteResponse } from '../../../core/models/recolte';
 import { RecolteService } from '../../../core/services/recolte';
 import { AuthService } from '../../../core/services/auth';
 import { Pagination } from '../../../shared/components/pagination/pagination';
+import { IconeActivite } from '../../../shared/components/icone-activite/icone-activite';
+import { IconeModifier } from '../../../shared/components/icone-modifier/icone-modifier';
 
 @Component({
   selector: 'app-recolte-liste',
-  imports: [DatePipe, DecimalPipe, RouterLink, Pagination],
+  imports: [DatePipe, DecimalPipe, Pagination, IconeActivite, IconeModifier],
   templateUrl: './recolte-liste.html',
 })
 export class RecolteListe implements OnChanges, OnDestroy {
   @Input() plantationId = 0;
   @Input() cloturee = false;
+  /** Changé par la fiche après un enregistrement pour recharger la liste. */
+  @Input() actualisation = 0;
+  /** Demande l'ouverture du panneau de saisie d'une nouvelle activité. */
+  @Output() ajouter = new EventEmitter<void>();
+  /** Demande l'ouverture du panneau de modification de l'activité indiquée. */
+  @Output() modifier = new EventEmitter<number>();
   authService = inject(AuthService);
   private service = inject(RecolteService);
   private requete?: Subscription;
@@ -33,6 +49,11 @@ export class RecolteListe implements OnChanges, OnDestroy {
   ngOnChanges(): void {
     this.charger(0);
   }
+  /** L'agriculteur saisit tant que la campagne est ouverte. */
+  peutSaisir(): boolean {
+    return this.authService.possedeRole('AGRICULTEUR') && !this.cloturee;
+  }
+
   ngOnDestroy(): void {
     this.requete?.unsubscribe();
   }

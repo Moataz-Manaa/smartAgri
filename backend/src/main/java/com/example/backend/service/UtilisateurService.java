@@ -25,4 +25,7 @@ public interface UtilisateurService {
     UtilisateurResponse activer(Long id);
 
     UtilisateurResponse desactiver(Long id);
+
+    /** Renvoie l'e-mail d'invitation, par exemple lorsque le lien a expiré. */
+    void envoyerInvitation(Long id);
 }

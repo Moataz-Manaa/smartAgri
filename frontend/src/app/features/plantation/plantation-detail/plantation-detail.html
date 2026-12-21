@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-4xl">
+<section class="mx-auto max-w-5xl">
   <a routerLink="/plantations" class="font-medium text-emerald-700 hover:underline"
     >← Retour aux plantations</a
   >
@@ -7,101 +7,455 @@
   } @else if (erreur()) {
     <p role="alert" class="mt-6 rounded-xl bg-red-50 p-5 text-red-800">{{ erreur() }}</p>
   } @else if (plantation(); as p) {
-    <header class="my-6 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <p class="font-semibold text-emerald-700">{{ p.campagneNom }}</p>
-        <h1 class="mt-2 text-3xl font-bold text-slate-900">
-          {{ p.cultureNom }} — {{ p.varieteNom }}
-        </h1>
-        <p class="mt-2 text-slate-600">Fiche de suivi n° {{ p.id }}</p>
-      </div>
-      @if (authService.possedeRole('AGRICULTEUR') && !p.campagneCloturee) {
-        <a
-          [routerLink]="['/plantations', p.id, 'modifier']"
-          class="rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800"
-          >Modifier la fiche</a
-        >
+    <!-- Pendant la saisie, la fiche reste visible mais ne reçoit plus le focus -->
+    <div [attr.inert]="panneau() ? '' : null">
+      <!-- En-tête : identité de la plantation et chiffres clés -->
+      <header class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0">
+            <p class="text-sm text-slate-500">Fiche de suivi n° {{ p.id }}</p>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+              {{ p.cultureNom }} — {{ p.varieteNom }}
+            </h1>
+            <ul class="mt-3 flex flex-wrap gap-2 text-sm" aria-label="Résumé de la plantation">
+              <li
+                class="rounded-full px-3 py-1 font-medium"
+                [class]="
+                  p.statut === 'EN_COURS'
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : p.statut === 'TERMINEE'
+                      ? 'bg-slate-100 text-slate-700'
+                      : 'bg-sky-50 text-sky-800'
+                "
+              >
+                {{ p.statut | statutPlantation }}
+              </li>
+              <li>
+                <a
+                  [routerLink]="['/parcelles', p.parcelleId]"
+                  class="inline-block rounded-full bg-slate-100 px-3 py-1 text-slate-700 hover:bg-slate-200"
+                  >{{ p.parcelleCode }} — {{ p.parcelleNom }}</a
+                >
+              </li>
+              <li>
+                <a
+                  [routerLink]="['/campagnes', p.campagneId]"
+                  class="inline-block rounded-full bg-slate-100 px-3 py-1 text-slate-700 hover:bg-slate-200"
+                  >{{ p.campagneNom }}</a
+                >
+              </li>
+              <li class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
+                {{ p.superficie }} ha
+                @if (p.quantitePlantee !== null) {
+                  · {{ p.quantitePlantee }} plants
+                }
+              </li>
+            </ul>
+          </div>
+          @if (peutSaisir(p)) {
+            <a
+              [routerLink]="['/plantations', p.id, 'modifier']"
+              class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              >Modifier la fiche</a
+            >
+          }
+        </div>
+
+        <dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-live="polite">
+          <div class="rounded-xl bg-slate-50 p-3">
+            <dt class="text-xs text-slate-500">Eau apportée</dt>
+            <dd class="mt-1 text-lg font-semibold text-slate-900">
+              @if (chiffres(); as c) {
+                {{ c.eauMetresCubes | number: '1.0-2' }} m³
+              } @else {
+                {{ erreurChiffres() ? 'Indisponible' : '…' }}
+              }
+            </dd>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3">
+            <dt class="text-xs text-slate-500">Quantité récoltée</dt>
+            <dd class="mt-1 text-lg font-semibold text-slate-900">
+              @if (chiffres(); as c) {
+                {{ c.recolteKilogrammes | number: '1.0-2' }} kg
+              } @else {
+                {{ erreurChiffres() ? 'Indisponible' : '…' }}
+              }
+            </dd>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3">
+            <dt class="text-xs text-slate-500">Rendement réel</dt>
+            <dd class="mt-1 text-lg font-semibold text-slate-900">
+              @if (chiffres(); as c) {
+                @if (c.rendementKgParHectare !== null && c.recolteKilogrammes > 0) {
+                  {{ c.rendementKgParHectare | number: '1.0-0' }} kg/ha
+                } @else {
+                  <span class="text-base font-medium text-slate-500">Aucune récolte</span>
+                }
+              } @else {
+                {{ erreurChiffres() ? 'Indisponible' : '…' }}
+              }
+            </dd>
+          </div>
+          <div class="rounded-xl bg-slate-50 p-3">
+            <dt class="text-xs text-slate-500">Dernière activité</dt>
+            <dd class="mt-1 text-lg font-semibold text-slate-900">
+              @if (chiffres(); as c) {
+                @if (c.derniereActivite) {
+                  {{ c.derniereActivite | date: 'dd/MM/yyyy' }}
+                } @else {
+                  <span class="text-base font-medium text-slate-500">Aucune</span>
+                }
+              } @else {
+                {{ erreurChiffres() ? 'Indisponible' : '…' }}
+              }
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      @if (p.campagneCloturee) {
+        <p class="mt-4 rounded-xl bg-amber-50 p-4 text-amber-900">
+          Campagne clôturée : cette fiche est en lecture seule.
+        </p>
       }
-    </header>
-    @if (p.campagneCloturee) {
-      <p class="mb-5 rounded-xl bg-amber-50 p-4 text-amber-900">
-        Campagne clôturée : cette fiche est en lecture seule.
-      </p>
-    }
-    <dl
-      class="grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2"
-    >
-      <div>
-        <dt class="text-sm text-slate-500">Parcelle</dt>
-        <dd class="mt-1">
-          <a
-            [routerLink]="['/parcelles', p.parcelleId]"
-            class="font-medium text-emerald-700 hover:underline"
-            >{{ p.parcelleCode }} — {{ p.parcelleNom }}</a
+
+      <!-- Actions rapides : enregistrer une activité sans quitter la fiche -->
+      @if (peutSaisir(p)) {
+        <section aria-labelledby="titre-actions" class="mt-5">
+          <h2 id="titre-actions" class="text-sm font-semibold text-slate-600">
+            Enregistrer une activité
+          </h2>
+          <div class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            @for (type of actions; track type) {
+              <button
+                type="button"
+                (click)="ouvrirPanneau(type)"
+                [attr.aria-label]="apparence[type].titreSaisie"
+                class="action flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-3 text-sm font-medium text-slate-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              >
+                <span
+                  class="flex h-10 w-10 items-center justify-center rounded-full"
+                  [class]="apparence[type].pastille"
+                >
+                  <app-icone-activite [type]="type" class="h-5 w-5" />
+                </span>
+                {{ apparence[type].libelle }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (confirmation()) {
+        <p
+          id="confirmation"
+          role="status"
+          tabindex="-1"
+          class="mt-4 flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 focus:outline-2 focus:outline-emerald-600"
+        >
+          {{ confirmation() }}
+          <button
+            type="button"
+            (click)="confirmation.set('')"
+            class="rounded px-2 text-emerald-800 hover:bg-emerald-100"
+            aria-label="Masquer le message"
           >
-        </dd>
-      </div>
-      <div>
-        <dt class="text-sm text-slate-500">Campagne</dt>
-        <dd class="mt-1">
-          <a
-            [routerLink]="['/campagnes', p.campagneId]"
-            class="font-medium text-emerald-700 hover:underline"
-            >{{ p.campagneNom }}</a
-          >
-        </dd>
-      </div>
-      <div>
-        <dt class="text-sm text-slate-500">Date de plantation</dt>
-        <dd class="mt-1">{{ p.datePlantation | date: 'dd/MM/yyyy' }}</dd>
-      </div>
-      <div>
-        <dt class="text-sm text-slate-500">Superficie</dt>
-        <dd class="mt-1">{{ p.superficie }} ha</dd>
-      </div>
-      <div>
-        <dt class="text-sm text-slate-500">Nombre de plants</dt>
-        <dd class="mt-1">{{ p.quantitePlantee ?? 'Non renseigné' }}</dd>
-      </div>
-      <div>
-        <dt class="text-sm text-slate-500">Récolte prévue</dt>
-        <dd class="mt-1">
-          {{ p.dateRecoltePrevue ? (p.dateRecoltePrevue | date: 'dd/MM/yyyy') : 'Non renseignée' }}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-sm text-slate-500">Statut</dt>
-        <dd class="mt-1">{{ p.statut | statutPlantation }}</dd>
-      </div>
-      <div class="sm:col-span-2">
-        <dt class="text-sm text-slate-500">Commentaire</dt>
-        <dd class="mt-1 whitespace-pre-line">{{ p.commentaire || 'Aucun commentaire' }}</dd>
-      </div>
-    </dl>
-    <div class="mt-10">
-      <app-historique-liste [plantationId]="p.id" />
-    </div>
-    <details class="mt-8">
-      <summary
-        class="cursor-pointer rounded-xl border border-slate-200 bg-white p-4 font-semibold text-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
+            ✕
+          </button>
+        </p>
+      }
+
+      <!-- Onglets -->
+      <div
+        role="tablist"
+        aria-label="Suivi de la plantation"
+        (keydown)="naviguerOnglets($event)"
+        class="mt-6 flex gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_#e2e8f0]"
       >
-        Consulter les listes détaillées et les bilans
-      </summary>
-      <div class="mt-10">
-        <app-observation-liste [plantationId]="p.id" [cloturee]="p.campagneCloturee" />
+        @for (o of onglets; track o.valeur) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'onglet-' + o.valeur"
+            [attr.aria-selected]="onglet() === o.valeur"
+            [attr.aria-controls]="'panneau-' + o.valeur"
+            [attr.tabindex]="onglet() === o.valeur ? 0 : -1"
+            (click)="choisirOnglet(o.valeur)"
+            class="shrink-0 border-b-2 px-3 py-3 sm:px-4 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-emerald-600"
+            [class]="
+              onglet() === o.valeur
+                ? 'border-emerald-600 text-emerald-800'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            "
+          >
+            <span class="sm:hidden">{{ o.libelleCourt }}</span
+            ><span class="hidden sm:inline">{{ o.libelle }}</span>
+          </button>
+        }
       </div>
-      <div class="mt-10">
-        <app-irrigation-liste [plantationId]="p.id" [cloturee]="p.campagneCloturee" />
+
+      <div
+        role="tabpanel"
+        [id]="'panneau-' + onglet()"
+        [attr.aria-labelledby]="'onglet-' + onglet()"
+        class="mt-5"
+      >
+        @switch (onglet()) {
+          @case ('journal') {
+            <app-historique-liste [plantationId]="p.id" />
+          }
+          @case ('diagnostics') {
+            <app-diagnostic-liste [plantationId]="p.id" />
+          }
+          @case ('activites') {
+            <!-- Une activité à la fois : menu latéral sur grand écran, pastilles sur mobile -->
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
+              <nav aria-label="Choisir une activité">
+                <ul
+                  class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:px-0"
+                >
+                  @for (a of activites; track a.type) {
+                    <li class="shrink-0">
+                      <button
+                        type="button"
+                        (click)="choisirActivite(a.type)"
+                        [attr.aria-current]="activite() === a.type ? 'true' : null"
+                        class="flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                        [class]="
+                          activite() === a.type
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                        "
+                      >
+                        <span
+                          class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                          [class]="apparence[a.type].pastille"
+                        >
+                          <app-icone-activite [type]="a.type" class="h-4 w-4" />
+                        </span>
+                        <span class="flex-1 whitespace-nowrap">{{ pluriels[a.type] }}</span>
+                        @if (compteurs(); as c) {
+                          <span
+                            class="rounded-full px-2 py-0.5 text-xs"
+                            [class]="
+                              activite() === a.type
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-slate-100 text-slate-600'
+                            "
+                            [attr.aria-label]="c[a.type] + ' entrée(s)'"
+                            >{{ c[a.type] }}</span
+                          >
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </nav>
+              <div class="min-w-0">
+                @switch (activite()) {
+                  @case ('OBSERVATION') {
+                    <app-observation-liste
+                      [plantationId]="p.id"
+                      [cloturee]="p.campagneCloturee"
+                      [actualisation]="actualisation()"
+                      (ajouter)="ouvrirPanneau('OBSERVATION')"
+                      (modifier)="ouvrirPanneau('OBSERVATION', $event)"
+                    />
+                  }
+                  @case ('IRRIGATION') {
+                    <app-irrigation-liste
+                      [plantationId]="p.id"
+                      [cloturee]="p.campagneCloturee"
+                      [actualisation]="actualisation()"
+                      (ajouter)="ouvrirPanneau('IRRIGATION')"
+                      (modifier)="ouvrirPanneau('IRRIGATION', $event)"
+                    />
+                  }
+                  @case ('FERTILISATION') {
+                    <app-fertilisation-liste
+                      [plantationId]="p.id"
+                      [cloturee]="p.campagneCloturee"
+                      [actualisation]="actualisation()"
+                      (ajouter)="ouvrirPanneau('FERTILISATION')"
+                      (modifier)="ouvrirPanneau('FERTILISATION', $event)"
+                    />
+                  }
+                  @case ('TRAITEMENT') {
+                    <app-traitement-liste
+                      [plantationId]="p.id"
+                      [cloturee]="p.campagneCloturee"
+                      [actualisation]="actualisation()"
+                      (ajouter)="ouvrirPanneau('TRAITEMENT')"
+                      (modifier)="ouvrirPanneau('TRAITEMENT', $event)"
+                    />
+                  }
+                  @case ('RECOLTE') {
+                    <app-recolte-liste
+                      [plantationId]="p.id"
+                      [cloturee]="p.campagneCloturee"
+                      [actualisation]="actualisation()"
+                      (ajouter)="ouvrirPanneau('RECOLTE')"
+                      (modifier)="ouvrirPanneau('RECOLTE', $event)"
+                    />
+                  }
+                }
+              </div>
+            </div>
+          }
+          @case ('informations') {
+            <dl
+              class="grid gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2"
+            >
+              <div>
+                <dt class="text-sm text-slate-500">Date de plantation</dt>
+                <dd class="mt-1">{{ p.datePlantation | date: 'dd/MM/yyyy' }}</dd>
+              </div>
+              <div>
+                <dt class="text-sm text-slate-500">Récolte prévue</dt>
+                <dd class="mt-1">
+                  {{
+                    p.dateRecoltePrevue
+                      ? (p.dateRecoltePrevue | date: 'dd/MM/yyyy')
+                      : 'Non renseignée'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-sm text-slate-500">Superficie</dt>
+                <dd class="mt-1">{{ p.superficie }} ha</dd>
+              </div>
+              <div>
+                <dt class="text-sm text-slate-500">Nombre de plants</dt>
+                <dd class="mt-1">{{ p.quantitePlantee ?? 'Non renseigné' }}</dd>
+              </div>
+              <div>
+                <dt class="text-sm text-slate-500">Statut</dt>
+                <dd class="mt-1">{{ p.statut | statutPlantation }}</dd>
+              </div>
+              <div>
+                <dt class="text-sm text-slate-500">Campagne</dt>
+                <dd class="mt-1">{{ p.campagneNom }}</dd>
+              </div>
+              <div class="sm:col-span-2">
+                <dt class="text-sm text-slate-500">Commentaire</dt>
+                <dd class="mt-1 whitespace-pre-line">{{ p.commentaire || 'Aucun commentaire' }}</dd>
+              </div>
+            </dl>
+          }
+        }
       </div>
-      <div class="mt-10">
-        <app-fertilisation-liste [plantationId]="p.id" [cloturee]="p.campagneCloturee" />
-      </div>
-      <div class="mt-10">
-        <app-traitement-liste [plantationId]="p.id" [cloturee]="p.campagneCloturee" />
-      </div>
-      <div class="mt-10">
-        <app-recolte-liste [plantationId]="p.id" [cloturee]="p.campagneCloturee" />
-      </div>
-    </details>
+    </div>
+
+    <!-- Panneau latéral de saisie : la fiche reste visible derrière -->
+    @if (panneau(); as type) {
+      <div
+        class="fixed inset-0 z-40 bg-slate-900/40"
+        (click)="fermerPanneau()"
+        aria-hidden="true"
+      ></div>
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titre-panneau"
+        class="panneau fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-white shadow-2xl sm:max-w-lg"
+      >
+        <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div class="flex min-w-0 items-center gap-3">
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+              [class]="apparence[type].pastille"
+            >
+              <app-icone-activite [type]="type" class="h-5 w-5" />
+            </span>
+            <div class="min-w-0">
+              <h2
+                id="titre-panneau"
+                #titrePanneau
+                tabindex="-1"
+                class="truncate text-lg font-bold text-slate-900 focus:outline-none"
+              >
+                {{
+                  activiteModifiee() === null
+                    ? apparence[type].titreSaisie
+                    : apparence[type].titreModification
+                }}
+              </h2>
+              <p class="truncate text-sm text-slate-500">
+                {{ p.cultureNom }} — {{ p.varieteNom }} · {{ p.parcelleCode }}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="fermerPanneau()"
+            class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
+            aria-label="Fermer le panneau"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5 py-5">
+          @switch (type) {
+            @case ('OBSERVATION') {
+              <app-observation-formulaire
+                [plantationPanneau]="p.id"
+                [activitePanneau]="activiteModifiee()"
+                (enregistre)="apresEnregistrement('OBSERVATION')"
+                (annule)="fermerPanneau()"
+              />
+            }
+            @case ('IRRIGATION') {
+              <app-irrigation-formulaire
+                [plantationPanneau]="p.id"
+                [activitePanneau]="activiteModifiee()"
+                (enregistre)="apresEnregistrement('IRRIGATION')"
+                (annule)="fermerPanneau()"
+              />
+            }
+            @case ('FERTILISATION') {
+              <app-fertilisation-formulaire
+                [plantationPanneau]="p.id"
+                [activitePanneau]="activiteModifiee()"
+                (enregistre)="apresEnregistrement('FERTILISATION')"
+                (annule)="fermerPanneau()"
+              />
+            }
+            @case ('TRAITEMENT') {
+              <app-traitement-formulaire
+                [plantationPanneau]="p.id"
+                [activitePanneau]="activiteModifiee()"
+                (enregistre)="apresEnregistrement('TRAITEMENT')"
+                (annule)="fermerPanneau()"
+              />
+            }
+            @case ('RECOLTE') {
+              <app-recolte-formulaire
+                [plantationPanneau]="p.id"
+                [activitePanneau]="activiteModifiee()"
+                (enregistre)="apresEnregistrement('RECOLTE')"
+                (annule)="fermerPanneau()"
+              />
+            }
+            @case ('PHOTO') {
+              <app-diagnostic-formulaire
+                [plantationId]="p.id"
+                [dansPanneau]="true"
+                (diagnosticCree)="apresEnregistrement('PHOTO')"
+              />
+            }
+          }
+        </div>
+      </aside>
+    }
   }
 </section>

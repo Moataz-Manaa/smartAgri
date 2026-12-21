@@ -10,10 +10,11 @@ import { CampagneResponse } from '../../../core/models/campagne';
 import { PlantationResponse, StatutPlantation } from '../../../core/models/plantation';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { StatutPlantationPipe } from '../../../shared/pipes/statut-plantation';
+import { IconeModifier } from '../../../shared/components/icone-modifier/icone-modifier';
 
 @Component({
   selector: 'app-plantation-liste',
-  imports: [FormsModule, RouterLink, Pagination, StatutPlantationPipe],
+  imports: [FormsModule, RouterLink, Pagination, StatutPlantationPipe, IconeModifier],
   templateUrl: './plantation-liste.html',
 })
 export class PlantationListe implements OnInit, OnChanges, OnDestroy {

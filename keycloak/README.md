@@ -20,6 +20,85 @@ L'import ne crée pas de compte humain avec le rôle métier ADMIN.
 Sur une installation neuve, créer ce premier compte depuis la console Keycloak et lui attribuer le rôle ADMIN dans le realm smartagri.
 Les profils PostgreSQL ne sont pas exportés par cet outil : une base métier existante peut référencer des identifiants d'utilisateurs absents de la nouvelle instance.
 
+## Page de connexion SmartAgri
+
+Le thème `themes/smartagri` reprend le thème officiel `keycloak.v2` et lui ajoute
+l'identité SmartAgri : logo, couleurs de l'application et textes en français.
+Tous les écrans de Keycloak restent disponibles (erreurs, mise à jour du mot de passe, etc.).
+
+Réglages du realm `smartagri`, présents dans l'export et appliqués par le script ci-dessous :
+
+| Réglage | Valeur |
+| --- | --- |
+| Thème de connexion | `smartagri`, nom affiché « SmartAgri » |
+| Langue | français uniquement, sans sélecteur de langue |
+| « Rester connecté » | activé |
+| Protection contre les essais répétés | blocage temporaire après 5 échecs : 1 minute, puis plus long, au plus 15 minutes |
+| Règle de mot de passe | 8 à 128 caractères, différent de l'identifiant et de l'e-mail, comme dans le backend |
+
+Le lien « Mot de passe oublié » est actif : voir « E-mails » ci-dessous.
+Pendant un blocage, Keycloak affiche volontairement le même message qu'un mot de passe
+incorrect, pour ne pas révéler l'existence du compte.
+
+### Appliquer le thème à l'instance existante
+
+L'import d'un realm ne modifie pas un realm déjà présent. Pour l'instance locale
+`smartagri-keycloak`, depuis la racine du projet :
+
+```powershell
+.\keycloak\appliquer-reglages-connexion.ps1
+```
+
+Le script copie le thème dans le conteneur, demande le mot de passe de l'administrateur
+Keycloak (realm `master`) sans l'afficher, puis applique les réglages avec `kcadm.sh`.
+Le thème copié ainsi disparaît si le conteneur est recréé : relancer alors le script,
+ou monter le dossier du thème comme dans la commande d'installation ci-dessous.
+Keycloak en mode `start-dev` ne met pas les thèmes en cache : une modification du CSS
+ou des textes est visible au rechargement de la page.
+
+Vérification du 10 décembre 2026 sur un Keycloak 26.8.1 temporaire : thème appliqué,
+textes en français, message d'erreur traduit, affichage correct en 375 px,
+et réimport du realm réussi avec `verify_import.py`.
+
+## E-mails
+
+Keycloak envoie deux e-mails, en français et aux couleurs de SmartAgri
+(thème `themes/smartagri/email`) :
+
+| E-mail | Déclencheur | Validité du lien |
+| --- | --- | --- |
+| Invitation : identifiant et lien « Choisir mon mot de passe » | création d'un compte par l'administrateur, ou bouton « Renvoyer l'invitation » de la liste des utilisateurs | 3 jours |
+| Réinitialisation du mot de passe | lien « Mot de passe oublié » de la page de connexion | 30 minutes |
+
+L'administrateur ne choisit plus de mot de passe : personne d'autre que l'utilisateur ne le connaît.
+Si l'envoi échoue, le compte est quand même créé et l'interface invite à renvoyer l'invitation.
+
+Le backend envoie aussi deux e-mails métier par le même serveur SMTP (`SMTP_HOTE`, `SMTP_PORT`,
+par défaut `127.0.0.1:1025`), seulement vers des comptes actifs :
+
+| E-mail | Destinataires | Envoi |
+| --- | --- | --- |
+| Avis de l'agronome sur un diagnostic | l'agriculteur qui a envoyé la photo | dès l'enregistrement de l'avis |
+| Alerte météo critique | les personnes affectées à la parcelle | un seul e-mail par parcelle et par calcul ; une alerte n'est annoncée qu'une fois |
+
+Un échec d'envoi est journalisé sans annuler l'action. Sans `spring.mail.host` (cas des tests),
+aucun e-mail métier n'est envoyé.
+
+### Mailpit en développement
+
+Mailpit capte tous les e-mails sans les remettre à de vraies adresses. Boîte de lecture :
+`http://127.0.0.1:8025`. Keycloak le joint par le réseau Docker `smartagri`.
+
+```powershell
+docker network create smartagri
+docker network connect smartagri smartagri-keycloak
+docker run -d --name smartagri-mailpit --network smartagri --restart unless-stopped -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 axllent/mailpit:v1.34.1
+```
+
+Les réglages d'envoi (serveur `smartagri-mailpit:1025`, expéditeur `no-reply@smartagri.local`)
+sont dans l'export et dans `reglages-connexion.sh`. Pour un autre serveur SMTP, définir
+`SMTP_HOTE` et `SMTP_PORT` avant d'appliquer le script.
+
 ## Vérifier le réimport sans toucher à l'installation actuelle
 
 Prérequis : Docker Desktop démarré, Python disponible et image `quay.io/keycloak/keycloak:26.8.1` présente.
@@ -55,7 +134,8 @@ $env:KC_BOOTSTRAP_ADMIN_USERNAME="admin"
 $env:KC_BOOTSTRAP_ADMIN_PASSWORD="choisir_un_mot_de_passe_administrateur"
 $dossierImport = (Resolve-Path .\keycloak).Path
 
-docker run -d --name smartagri-keycloak -p 127.0.0.1:8082:8080 --env KEYCLOAK_ADMIN_CLIENT_SECRET --env KC_BOOTSTRAP_ADMIN_USERNAME --env KC_BOOTSTRAP_ADMIN_PASSWORD --mount "type=volume,source=smartagri-keycloak-data,target=/opt/keycloak/data" --mount "type=bind,source=$dossierImport,target=/opt/keycloak/data/import,readonly" quay.io/keycloak/keycloak:26.8.1 start-dev --import-realm
+docker network create smartagri
+docker run -d --name smartagri-keycloak --network smartagri -p 127.0.0.1:8082:8080 --env KEYCLOAK_ADMIN_CLIENT_SECRET --env KC_BOOTSTRAP_ADMIN_USERNAME --env KC_BOOTSTRAP_ADMIN_PASSWORD --mount "type=volume,source=smartagri-keycloak-data,target=/opt/keycloak/data" --mount "type=bind,source=$dossierImport,target=/opt/keycloak/data/import,readonly" --mount "type=bind,source=$dossierImport\themes\smartagri,target=/opt/keycloak/themes/smartagri,readonly" quay.io/keycloak/keycloak:26.8.1 start-dev --import-realm
 ```
 
 Ouvrir `http://127.0.0.1:8082`. Le mode `start-dev` est utilisé pour le développement local.
@@ -96,7 +176,7 @@ Pour choisir un autre cache, définir `SMARTAGRI_MAVEN_REPOSITORY` dans le termi
 
 Le script crée une instance Keycloak et une base PostgreSQL indépendantes, avec des noms uniques,
 des ports locaux attribués automatiquement et des secrets aléatoires.
-Il importe le realm nettoyé, puis lance `RecetteKeycloakTests`.
+Il importe le realm nettoyé, puis lance le test d'intégration `RecetteKeycloakIT`.
 Le backend utilise ses vrais contrôleurs, son filtre JWT, ses services et ses repositories ;
 Keycloak et PostgreSQL ne sont pas simulés.
 Les appels à l'API du backend passent par MockMvc : cette recette ne remplace pas une vérification dans le navigateur.

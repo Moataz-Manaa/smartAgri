@@ -5,10 +5,11 @@ import { CultureResponse } from '../../../core/models/culture';
 import { CultureService } from '../../../core/services/culture';
 import { AuthService } from '../../../core/services/auth';
 import { Pagination } from '../../../shared/components/pagination/pagination';
+import { IconeModifier } from '../../../shared/components/icone-modifier/icone-modifier';
 
 @Component({
   selector: 'app-culture-liste',
-  imports: [RouterLink, Pagination],
+  imports: [RouterLink, Pagination, IconeModifier],
   templateUrl: './culture-liste.html',
 })
 export class CultureListe implements OnInit {

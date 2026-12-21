@@ -9,10 +9,11 @@ import { VarieteResponse } from '../../../core/models/variete';
 import { VarieteService } from '../../../core/services/variete';
 import { AuthService } from '../../../core/services/auth';
 import { Pagination } from '../../../shared/components/pagination/pagination';
+import { IconeModifier } from '../../../shared/components/icone-modifier/icone-modifier';
 
 @Component({
   selector: 'app-variete-liste',
-  imports: [RouterLink, Pagination, FormsModule],
+  imports: [RouterLink, Pagination, FormsModule, IconeModifier],
   templateUrl: './variete-liste.html',
 })
 export class VarieteListe implements OnInit, OnDestroy {

@@ -5,10 +5,11 @@ import { UtilisateurResponse } from '../../../core/models/utilisateur';
 import { UtilisateurService } from '../../../core/services/utilisateur';
 import { RouterLink } from '@angular/router';
 import { Pagination } from '../../../shared/components/pagination/pagination';
+import { IconeModifier } from '../../../shared/components/icone-modifier/icone-modifier';
 
 @Component({
   selector: 'app-utilisateur-liste',
-  imports: [RouterLink, Pagination],
+  imports: [RouterLink, Pagination, IconeModifier],
   templateUrl: './utilisateur-liste.html',
   styleUrl: './utilisateur-liste.css',
 })
@@ -29,13 +30,28 @@ export class UtilisateurListe implements OnInit {
   chargement = signal(false);
 
   utilisateurEnCours = signal<number | null>(null);
+  // Distingue le renvoi d'invitation du changement d'état, pour animer la bonne icône.
+  invitationEnCours = signal(false);
 
   erreur = signal('');
 
   message = signal('');
 
+  /** Avertissement lorsqu'un compte est créé mais que l'invitation n'est pas partie. */
+  avertissement = signal('');
+
   ngOnInit(): void {
     this.chargerUtilisateurs();
+    // Le message laissé par le formulaire de création n'est affiché qu'une fois.
+    const creation = this.utilisateurService.messageCreation();
+    if (creation !== null) {
+      this.utilisateurService.messageCreation.set(null);
+      if (creation.succes) {
+        this.message.set(creation.texte);
+      } else {
+        this.avertissement.set(creation.texte);
+      }
+    }
   }
 
   chargerUtilisateurs(page: number = this.page()): void {
@@ -46,7 +62,6 @@ export class UtilisateurListe implements OnInit {
 
     this.chargement.set(true);
     this.erreur.set('');
-    this.message.set('');
     this.utilisateurs.set([]);
 
     this.utilisateurService.consulterPage(page, this.taille()).subscribe({
@@ -75,8 +90,7 @@ export class UtilisateurListe implements OnInit {
       return;
     }
 
-    this.erreur.set('');
-    this.message.set('');
+    this.effacerMessages();
     this.utilisateurEnCours.set(utilisateur.id);
 
     let operation = this.utilisateurService.activer(utilisateur.id);
@@ -112,6 +126,47 @@ export class UtilisateurListe implements OnInit {
         this.afficherErreur(erreur);
       },
     });
+  }
+
+  /** Renvoie l'invitation, par exemple lorsque le lien de 3 jours a expiré. */
+  renvoyerInvitation(utilisateur: UtilisateurResponse): void {
+    if (this.chargement() || this.utilisateurEnCours() !== null) {
+      return;
+    }
+
+    this.effacerMessages();
+    this.utilisateurEnCours.set(utilisateur.id);
+    this.invitationEnCours.set(true);
+
+    this.utilisateurService.envoyerInvitation(utilisateur.id).subscribe({
+      next: () => {
+        this.utilisateurEnCours.set(null);
+        this.invitationEnCours.set(false);
+        this.message.set(
+          'Invitation renvoyée à ' + utilisateur.email + '. Le nouveau lien est valable 3 jours.',
+        );
+      },
+
+      error: (erreur: unknown) => {
+        this.utilisateurEnCours.set(null);
+        this.invitationEnCours.set(false);
+        if (erreur instanceof HttpErrorResponse && erreur.status === 409) {
+          this.erreur.set('Activez le compte avant de renvoyer l’invitation.');
+        } else if (erreur instanceof HttpErrorResponse && erreur.status === 503) {
+          this.erreur.set(
+            'L’e-mail d’invitation n’a pas pu partir. Vérifiez le serveur d’e-mail et réessayez.',
+          );
+        } else {
+          this.afficherErreur(erreur);
+        }
+      },
+    });
+  }
+
+  private effacerMessages(): void {
+    this.erreur.set('');
+    this.message.set('');
+    this.avertissement.set('');
   }
 
   private afficherErreur(erreur: unknown): void {

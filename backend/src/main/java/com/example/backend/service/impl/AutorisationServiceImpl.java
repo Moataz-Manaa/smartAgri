@@ -60,6 +60,13 @@ public class AutorisationServiceImpl implements AutorisationService {
     }
 
     @Override
+    public void verifierAgronome() {
+        if (obtenirRole() != Role.AGRONOME) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Action réservée aux agronomes");
+        }
+    }
+
+    @Override
     public void verifierAccesParcelle(Long parcelleId) {
         if (!estAdministrateur() && !affectationRepository
                 .existsByUtilisateur_KeycloakIdAndParcelle_Id(obtenirKeycloakId(), parcelleId)) {

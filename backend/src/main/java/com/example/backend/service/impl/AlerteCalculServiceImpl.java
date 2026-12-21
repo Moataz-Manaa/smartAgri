@@ -14,11 +14,15 @@ import com.example.backend.enums.TypeAlerte;
 import com.example.backend.repository.AlerteRepository;
 import com.example.backend.repository.ParcelleRepository;
 import com.example.backend.service.AlerteCalculService;
+import com.example.backend.service.NotificationEmailService;
+import com.example.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -29,6 +33,8 @@ public class AlerteCalculServiceImpl implements AlerteCalculService {
     private final ParcelleRepository parcelleRepository;
     private final AlerteRegles regles;
     private final Clock meteoHorloge;
+    private final NotificationEmailService notificationEmail;
+    private final NotificationService notification;
 
     @Override
     public void expirer() {
@@ -62,6 +68,7 @@ public class AlerteCalculServiceImpl implements AlerteCalculService {
                 || !maintenant.isBefore(donnees.getRecupereesLe().plusSeconds(regles.getDonneesMaxSecondes()))) return;
 
         Instant limite = maintenant.plusSeconds(regles.getHorizonHeures() * 3600L);
+        List<Alerte> nouvellesCritiques = new ArrayList<>();
         for (PrevisionMeteoResponse prevision : donnees.getPrevisions()) {
             if (prevision == null || prevision.getDatePrevision() == null
                     || !prevision.getDatePrevision().isAfter(maintenant)
@@ -69,20 +76,26 @@ public class AlerteCalculServiceImpl implements AlerteCalculService {
             Double temperature = prevision.getTemperatureCelsius();
             if (temperature != null && Double.isFinite(temperature) && temperature >= -150 && temperature <= 100) {
                 appliquer(parcelle, donnees, prevision, TypeAlerte.CHALEUR, temperature,
-                        regles.getChaleurCelsius(), regles.getChaleurCritiqueCelsius(), maintenant);
+                        regles.getChaleurCelsius(), regles.getChaleurCritiqueCelsius(), maintenant, nouvellesCritiques);
                 appliquer(parcelle, donnees, prevision, TypeAlerte.GEL, temperature,
-                        regles.getGelCelsius(), regles.getGelCritiqueCelsius(), maintenant);
+                        regles.getGelCelsius(), regles.getGelCritiqueCelsius(), maintenant, nouvellesCritiques);
             }
             Double pluie = prevision.getPluieTroisHeuresMillimetres();
             if (pluie != null && Double.isFinite(pluie) && pluie >= 0) {
                 appliquer(parcelle, donnees, prevision, TypeAlerte.PLUIE_IMPORTANTE, pluie,
-                        regles.getPluieTroisHeuresMm(), regles.getPluieCritiqueTroisHeuresMm(), maintenant);
+                        regles.getPluieTroisHeuresMm(), regles.getPluieCritiqueTroisHeuresMm(), maintenant,
+                        nouvellesCritiques);
             }
         }
+        // Une seule notification et un seul e-mail par parcelle et par calcul, pour toutes les échéances
+        // devenues critiques.
+        notification.alertesCritiques(parcelle, nouvellesCritiques);
+        notificationEmail.alertesCritiques(parcelle, nouvellesCritiques);
     }
 
     private void appliquer(Parcelle parcelle, DonneesMeteoResponse donnees, PrevisionMeteoResponse prevision,
-                           TypeAlerte type, double valeur, double seuil, double seuilCritique, Instant maintenant) {
+                           TypeAlerte type, double valeur, double seuil, double seuilCritique, Instant maintenant,
+                           List<Alerte> nouvellesCritiques) {
         Exploitation exploitation = parcelle.getExploitation();
         Alerte alerte = alerteRepository.findByParcelle_IdAndTypeAndDatePrevisionAndLatitudeAndLongitude(
                 parcelle.getId(), type, prevision.getDatePrevision(), exploitation.getLatitude(), exploitation.getLongitude())
@@ -114,6 +127,10 @@ public class AlerteCalculServiceImpl implements AlerteCalculService {
             alerte.setStatut(StatutAlerte.ACTIVE);
             alerte.setDateCloture(null);
             alerte.setMotifCloture(null);
+            if (critique && alerte.getDateNotificationCritique() == null) {
+                alerte.setDateNotificationCritique(maintenant);
+                nouvellesCritiques.add(alerte);
+            }
         } else {
             cloturer(alerte, StatutAlerte.LEVEE, maintenant, "La nouvelle prévision n'atteint plus le seuil de suivi");
         }

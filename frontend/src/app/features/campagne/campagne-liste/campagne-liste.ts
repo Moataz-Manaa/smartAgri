@@ -8,10 +8,11 @@ import { CampagneService } from '../../../core/services/campagne';
 import { CampagneResponse, StatutCampagne } from '../../../core/models/campagne';
 import { Pagination } from '../../../shared/components/pagination/pagination';
 import { StatutCampagnePipe } from '../../../shared/pipes/statut-campagne';
+import { IconeModifier } from '../../../shared/components/icone-modifier/icone-modifier';
 
 @Component({
   selector: 'app-campagne-liste',
-  imports: [DatePipe, FormsModule, RouterLink, Pagination, StatutCampagnePipe],
+  imports: [DatePipe, FormsModule, RouterLink, Pagination, StatutCampagnePipe, IconeModifier],
   templateUrl: './campagne-liste.html',
 })
 export class CampagneListe implements OnInit {

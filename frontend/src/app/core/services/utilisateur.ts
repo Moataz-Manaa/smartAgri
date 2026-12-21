@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PageResponse } from '../models/page';
 
 import {
+  MessageCreation,
   UtilisateurCreationRequest,
   UtilisateurModificationRequest,
   UtilisateurResponse,
@@ -43,6 +44,14 @@ export class UtilisateurService {
   activer(id: number): Observable<UtilisateurResponse> {
     return this.http.put<UtilisateurResponse>(this.apiUrl + '/' + id + '/activer', null);
   }
+
+  /** Renvoie l'e-mail d'invitation : identifiant et lien pour choisir le mot de passe. */
+  envoyerInvitation(id: number): Observable<void> {
+    return this.http.post<void>(this.apiUrl + '/' + id + '/invitation', null);
+  }
+
+  /** Message laissé par le formulaire de création, affiché puis effacé par la liste. */
+  messageCreation = signal<MessageCreation | null>(null);
 
   desactiver(id: number): Observable<UtilisateurResponse> {
     return this.http.put<UtilisateurResponse>(this.apiUrl + '/' + id + '/desactiver', null);

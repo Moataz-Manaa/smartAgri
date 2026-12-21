@@ -5,6 +5,7 @@ import { TraitementService } from '../../core/services/traitement';
 import { FertilisationService } from '../../core/services/fertilisation';
 import { IrrigationService } from '../../core/services/irrigation';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,6 +14,7 @@ import { vi } from 'vitest';
 import { routes } from '../../app.routes';
 import { AuthService } from '../../core/services/auth';
 import { PlantationService } from '../../core/services/plantation';
+import { DiagnosticService } from '../../core/services/diagnostic';
 import { ObservationService } from '../../core/services/observation';
 import { ParcelleService } from '../../core/services/parcelle';
 import { CampagneService } from '../../core/services/campagne';
@@ -22,10 +24,14 @@ import { PlantationResponse } from '../../core/models/plantation';
 import { PlantationListe } from './plantation-liste/plantation-liste';
 import { PlantationFormulaire } from './plantation-formulaire/plantation-formulaire';
 import { PlantationDetail } from './plantation-detail/plantation-detail';
+import { DiagnosticFormulaire } from '../diagnostic/diagnostic-formulaire/diagnostic-formulaire';
+import { IrrigationListe } from '../irrigation/irrigation-liste/irrigation-liste';
+import { IrrigationFormulaire } from '../irrigation/irrigation-formulaire/irrigation-formulaire';
 
 describe('Plantations par campagne', () => {
   let role: string;
   let plantation: PlantationResponse;
+  let consulterDiagnostics: ReturnType<typeof vi.fn>;
   let service: {
     consulterParId: ReturnType<typeof vi.fn>;
     consulterPage: ReturnType<typeof vi.fn>;
@@ -35,6 +41,9 @@ describe('Plantations par campagne', () => {
 
   beforeEach(() => {
     role = 'AGRICULTEUR';
+    consulterDiagnostics = vi.fn(() =>
+      of({ contenu: [], page: 0, taille: 10, totalElements: 0, totalPages: 0 }),
+    );
     plantation = {
       id: 9,
       parcelleId: 11,
@@ -123,6 +132,18 @@ describe('Plantations par campagne', () => {
             consulterPage: () =>
               of({ contenu: [], page: 0, taille: 10, totalElements: 0, totalPages: 0 }),
             consulterTotal: () => of({ volumeTotalMetresCubes: 0 }),
+            consulterParId: () =>
+              of({
+                id: 5,
+                plantationId: 9,
+                dateIrrigation: '2027-03-02',
+                volume: 2,
+                unite: 'METRE_CUBE',
+                commentaire: null,
+                auteurNom: 'Ali',
+                auteurPrenom: 'Ahmed',
+                campagneCloturee: false,
+              }),
           },
         },
         {
@@ -130,6 +151,10 @@ describe('Plantations par campagne', () => {
           useValue: { estConnecte: () => true, possedeRole: (valeur: string) => role === valeur },
         },
         { provide: PlantationService, useValue: service },
+        {
+          provide: DiagnosticService,
+          useValue: { creer: vi.fn(), consulterPage: consulterDiagnostics },
+        },
         {
           provide: ObservationService,
           useValue: {
@@ -295,12 +320,156 @@ describe('Plantations par campagne', () => {
   it('conserve la campagne clôturée en lecture seule par URL directe', async () => {
     plantation.campagneCloturee = true;
     const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl('/plantations/9', PlantationDetail);
+    expect(navigation.routeNativeElement!.querySelector('app-diagnostic-formulaire')).toBeNull();
     await navigation.navigateByUrl('/plantations/9/modifier', PlantationFormulaire);
     const page = navigation.routeNativeElement!;
     expect(page.querySelector<HTMLFieldSetElement>('fieldset')!.disabled).toBe(true);
     expect(page.querySelector('button[type="submit"]')).toBeNull();
     soumettre(page);
     expect(service.modifier).not.toHaveBeenCalled();
+  });
+
+  function bouton(page: HTMLElement, libelle: string): HTMLButtonElement {
+    return page.querySelector<HTMLButtonElement>('button[aria-label="' + libelle + '"]')!;
+  }
+
+  it('place les actions de saisie en haut de la fiche pour l’agriculteur', async () => {
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl('/plantations/9', PlantationDetail);
+    const page = navigation.routeNativeElement!;
+    const actions = page.querySelectorAll('section[aria-labelledby="titre-actions"] button');
+    expect(Array.from(actions).map((b) => b.textContent!.trim())).toEqual([
+      'Observation',
+      'Irrigation',
+      'Fertilisation',
+      'Traitement',
+      'Récolte',
+      'Photo',
+    ]);
+    expect(page.querySelector('[role="tab"][aria-selected="true"]')!.textContent).toContain(
+      'Journal',
+    );
+    expect(page.textContent).toContain('0 m³');
+    expect(page.textContent).toContain('Aucune récolte');
+  });
+
+  it('ouvre la saisie dans un panneau puis actualise la fiche', async () => {
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl('/plantations/9', PlantationDetail);
+    const page = navigation.routeNativeElement!;
+    bouton(page, 'Enregistrer une irrigation').click();
+    await navigation.fixture.whenStable();
+    expect(page.querySelector('[role="dialog"]')!.textContent).toContain(
+      'Enregistrer une irrigation',
+    );
+    expect(page.querySelector('[role="dialog"] app-irrigation-formulaire')).not.toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/plantations/9');
+
+    const detail: PlantationDetail = navigation.fixture.debugElement.query(
+      By.directive(PlantationDetail),
+    ).componentInstance;
+    detail.apresEnregistrement('IRRIGATION');
+    await navigation.fixture.whenStable();
+    expect(page.querySelector('[role="dialog"]')).toBeNull();
+    expect(page.textContent).toContain('Irrigation enregistrée.');
+  });
+
+  it('ferme le panneau avec la touche Échap', async () => {
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl('/plantations/9', PlantationDetail);
+    const page = navigation.routeNativeElement!;
+    bouton(page, 'Enregistrer une récolte').click();
+    await navigation.fixture.whenStable();
+    expect(page.querySelector('[role="dialog"]')).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await navigation.fixture.whenStable();
+    expect(page.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.classList.contains('overflow-hidden')).toBe(false);
+  });
+
+  it('ouvre l’onglet demandé dans l’adresse', async () => {
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl('/plantations/9?onglet=informations', PlantationDetail);
+    const page = navigation.routeNativeElement!;
+    expect(page.querySelector('[role="tab"][aria-selected="true"]')!.textContent).toContain(
+      'Informations',
+    );
+    expect(page.textContent).toContain('15/10/2027');
+  });
+
+  it('actualise l’historique des diagnostics après un envoi réussi', async () => {
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl('/plantations/9?onglet=diagnostics', PlantationDetail);
+    expect(consulterDiagnostics).toHaveBeenCalledWith(9, 0, 10);
+    bouton(navigation.routeNativeElement!, 'Diagnostic par photo').click();
+    await navigation.fixture.whenStable();
+
+    const formulaire: DiagnosticFormulaire = navigation.fixture.debugElement.query(
+      By.directive(DiagnosticFormulaire),
+    ).componentInstance;
+    formulaire.diagnosticCree.emit();
+    expect(consulterDiagnostics).toHaveBeenCalledTimes(2);
+    expect(consulterDiagnostics).toHaveBeenLastCalledWith(9, 0, 10);
+  });
+
+  it('affiche une seule activité à la fois dans le détail', async () => {
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl(
+      '/plantations/9?onglet=activites&activite=irrigation',
+      PlantationDetail,
+    );
+    const page = navigation.routeNativeElement!;
+    expect(page.querySelector('app-irrigation-liste')).not.toBeNull();
+    expect(page.querySelector('app-observation-liste')).toBeNull();
+    expect(page.querySelector('nav [aria-current="true"]')!.textContent).toContain('Irrigations');
+
+    const recoltes = Array.from(page.querySelectorAll<HTMLButtonElement>('nav button')).find((b) =>
+      b.textContent!.includes('Récoltes'),
+    )!;
+    recoltes.click();
+    await navigation.fixture.whenStable();
+    expect(page.querySelector('app-recolte-liste')).not.toBeNull();
+    expect(page.querySelector('app-irrigation-liste')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/plantations/9?onglet=activites&activite=recolte');
+  });
+
+  it('ouvre la modification d’une activité dans le panneau', async () => {
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl(
+      '/plantations/9?onglet=activites&activite=irrigation',
+      PlantationDetail,
+    );
+    const liste: IrrigationListe = navigation.fixture.debugElement.query(
+      By.directive(IrrigationListe),
+    ).componentInstance;
+    liste.modifier.emit(5);
+    await navigation.fixture.whenStable();
+    const page = navigation.routeNativeElement!;
+    expect(page.querySelector('#titre-panneau')!.textContent).toContain('Modifier l’irrigation');
+    const formulaire: IrrigationFormulaire = navigation.fixture.debugElement.query(
+      By.directive(IrrigationFormulaire),
+    ).componentInstance;
+    expect(formulaire.activitePanneau).toBe(5);
+    expect(formulaire.id).toBe(5);
+
+    const detail: PlantationDetail = navigation.fixture.debugElement.query(
+      By.directive(PlantationDetail),
+    ).componentInstance;
+    detail.apresEnregistrement('IRRIGATION');
+    await navigation.fixture.whenStable();
+    expect(page.querySelector('[role="dialog"]')).toBeNull();
+    expect(page.textContent).toContain('Irrigation modifiée.');
+    expect(page.querySelector('app-irrigation-liste')).not.toBeNull();
+  });
+
+  it('masque les actions de saisie lorsque la campagne est clôturée', async () => {
+    plantation.campagneCloturee = true;
+    const navigation = await RouterTestingHarness.create();
+    await navigation.navigateByUrl('/plantations/9', PlantationDetail);
+    const page = navigation.routeNativeElement!;
+    expect(page.querySelector('section[aria-labelledby="titre-actions"]')).toBeNull();
+    expect(page.textContent).toContain('Campagne clôturée');
   });
 
   for (const metier of ['ADMIN', 'AGRONOME']) {
@@ -311,10 +480,12 @@ describe('Plantations par campagne', () => {
       expect(
         navigation.routeNativeElement!.querySelector('a[href="/plantations/nouvelle"]'),
       ).toBeNull();
-      await navigation.navigateByUrl('/plantations/9', PlantationDetail);
-      expect(
-        navigation.routeNativeElement!.querySelector('a[href="/plantations/9/modifier"]'),
-      ).toBeNull();
+      await navigation.navigateByUrl('/plantations/9?onglet=diagnostics', PlantationDetail);
+      const page = navigation.routeNativeElement!;
+      expect(page.querySelector('section[aria-labelledby="titre-actions"]')).toBeNull();
+      expect(page.querySelector('app-diagnostic-formulaire')).toBeNull();
+      expect(page.querySelector('app-diagnostic-liste')).not.toBeNull();
+      expect(page.querySelector('a[href="/plantations/9/modifier"]')).toBeNull();
       await navigation.navigateByUrl('/plantations/nouvelle');
       expect(TestBed.inject(Router).url).toBe('/acces-refuse');
       await navigation.navigateByUrl('/plantations/9/modifier');

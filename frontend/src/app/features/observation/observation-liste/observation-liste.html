@@ -1,72 +1,126 @@
 <section aria-labelledby="titre-observations">
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h2 id="titre-observations" class="text-2xl font-bold text-slate-900">
-        Observations agricoles
-      </h2>
-      <p class="mt-2 text-sm text-slate-600">
-        L’historique des observations de cette plantation, des plus récentes aux plus anciennes.
-      </p>
-    </div>
-    @if (authService.possedeRole('AGRICULTEUR') && !cloturee && !erreur()) {
-      <a
-        routerLink="/observations/nouvelle"
-        [queryParams]="{ plantationId: plantationId }"
-        class="rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
-        >Ajouter une observation</a
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span
+        class="flex h-10 w-10 items-center justify-center rounded-full bg-violet-50 text-violet-700"
       >
+        <app-icone-activite type="OBSERVATION" class="h-5 w-5" />
+      </span>
+      <div>
+        <h2 id="titre-observations" class="text-lg font-bold text-slate-900">Observations</h2>
+        @if (!chargement() && !erreur()) {
+          <p class="text-sm text-slate-500">{{ totalElements() }} observation(s) de terrain</p>
+        }
+      </div>
+    </div>
+    @if (peutSaisir() && !erreur()) {
+      <button
+        type="button"
+        (click)="ajouter.emit()"
+        class="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Nouvelle observation
+      </button>
     }
   </div>
   @if (chargement()) {
-    <p role="status" class="rounded-xl bg-white p-6 text-slate-600">Chargement des observations…</p>
-  } @else if (erreur()) {
-    <p role="alert" class="rounded-xl bg-red-50 p-5 text-red-800">{{ erreur() }}</p>
-  } @else if (observations().length === 0) {
-    <p
-      class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600"
-    >
-      Aucune observation pour cette plantation.
+    <p role="status" class="mt-4 rounded-xl bg-white p-6 text-slate-600">
+      Chargement des observations…
     </p>
+  } @else if (erreur()) {
+    <p role="alert" class="mt-4 rounded-xl bg-red-50 p-5 text-red-800">{{ erreur() }}</p>
   } @else {
-    <div class="space-y-4">
-      @for (observation of observations(); track observation.id) {
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="font-semibold text-slate-900">
-                {{ observation.dateObservation | date: 'dd/MM/yyyy' }}
-              </h3>
-              <p class="mt-1 text-sm text-slate-500">
+    @if (observations().length === 0) {
+      <div class="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <p class="font-medium text-slate-800">
+          Aucune observation enregistrée pour cette plantation.
+        </p>
+        <p class="mt-1 text-sm text-slate-500">
+          Notez ce que vous constatez sur le terrain : état des plantes, ravageurs, météo…
+        </p>
+        @if (peutSaisir()) {
+          <button
+            type="button"
+            (click)="ajouter.emit()"
+            class="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Ajouter la première observation
+          </button>
+        }
+      </div>
+    } @else {
+      <ul class="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+        @for (observation of observations(); track observation.id) {
+          <li class="flex items-start gap-3 p-4 sm:gap-4">
+            <time
+              [attr.datetime]="observation.dateObservation"
+              class="w-16 shrink-0 rounded-lg bg-slate-50 px-1 py-2 text-center"
+            >
+              <span class="block text-sm font-bold text-slate-900">{{
+                observation.dateObservation | date: 'dd/MM'
+              }}</span>
+              <span class="block text-xs text-slate-500">{{
+                observation.dateObservation | date: 'yyyy'
+              }}</span>
+            </time>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-semibold break-words text-slate-900">Observation de terrain</h3>
+              <p class="mt-1 text-sm whitespace-pre-line break-words text-slate-700">
+                {{ observation.description }}
+              </p>
+              <p class="mt-2 text-xs text-slate-500">
                 Saisie par {{ observation.auteurPrenom }} {{ observation.auteurNom }}
               </p>
             </div>
-            @if (
-              authService.possedeRole('AGRICULTEUR') && !cloturee && !observation.campagneCloturee
-            ) {
-              <a
-                [routerLink]="['/observations', observation.id, 'modifier']"
-                [attr.aria-label]="'Modifier l’observation du ' + observation.dateObservation"
-                class="text-sm font-semibold text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600"
-                >Modifier</a
+            @if (peutSaisir() && !observation.campagneCloturee) {
+              <button
+                type="button"
+                (click)="modifier.emit(observation.id)"
+                [attr.aria-label]="
+                  'Modifier l’observation du ' + (observation.dateObservation | date: 'dd/MM/yyyy')
+                "
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 align-middle text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                title="Modifier"
               >
+                <app-icone-modifier />
+              </button>
             }
-          </div>
-          <p class="whitespace-pre-line break-words leading-relaxed text-slate-700">
-            {{ observation.description }}
-          </p>
-        </article>
-      }
-    </div>
-  }
-  @if (!erreur()) {
-    <app-pagination
-      [page]="page()"
-      [taille]="taille()"
-      [totalElements]="totalElements()"
-      [totalPages]="totalPages()"
-      [desactive]="chargement()"
-      (pageChange)="charger($event)"
-      (tailleChange)="changerTaille($event)"
-    />
+          </li>
+        }
+      </ul>
+    }
+    @if (totalElements() > 0) {
+      <app-pagination
+        [page]="page()"
+        [taille]="taille()"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        [desactive]="chargement()"
+        (pageChange)="charger($event)"
+        (tailleChange)="changerTaille($event)"
+      />
+    }
   }
 </section>

@@ -1,0 +1,135 @@
+<form #formulaire="ngForm" class="mt-4" novalidate (ngSubmit)="envoyer(formulaire)">
+  <fieldset [disabled]="envoi()" class="min-w-0 space-y-5">
+    <legend class="text-sm font-semibold text-slate-800">Décision *</legend>
+    <div class="grid gap-2 sm:grid-cols-3">
+      <label
+        class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-300 p-3 text-sm has-checked:border-emerald-600 has-checked:bg-emerald-50 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+      >
+        <input
+          type="radio"
+          name="decision"
+          value="CONFIRME"
+          [(ngModel)]="decision"
+          [attr.disabled]="diagnostic().categoriePredite ? null : true"
+          required
+          class="mt-0.5 accent-emerald-700"
+        />
+        <span>
+          <span class="block font-semibold text-slate-900">Confirmer</span>
+          <span class="text-slate-600">
+            {{ diagnostic().categoriePredite ?? 'Aucune proposition du modèle' }}
+          </span>
+        </span>
+      </label>
+      <label
+        class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-300 p-3 text-sm has-checked:border-emerald-600 has-checked:bg-emerald-50"
+      >
+        <input
+          type="radio"
+          name="decision"
+          value="CORRIGE"
+          [(ngModel)]="decision"
+          required
+          class="mt-0.5 accent-emerald-700"
+        />
+        <span>
+          <span class="block font-semibold text-slate-900">Corriger</span>
+          <span class="text-slate-600">Indiquer une autre catégorie</span>
+        </span>
+      </label>
+      <label
+        class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-300 p-3 text-sm has-checked:border-emerald-600 has-checked:bg-emerald-50"
+      >
+        <input
+          type="radio"
+          name="decision"
+          value="INCERTAIN"
+          [(ngModel)]="decision"
+          required
+          class="mt-0.5 accent-emerald-700"
+        />
+        <span>
+          <span class="block font-semibold text-slate-900">Incertain</span>
+          <span class="text-slate-600">Impossible de conclure</span>
+        </span>
+      </label>
+    </div>
+    @if (formulaire.submitted && decision === null) {
+      <p class="text-sm text-red-700">Choisissez une décision.</p>
+    }
+
+    @if (decision === 'CORRIGE') {
+      <div>
+        <label for="avis-categorie" class="block text-sm font-semibold text-slate-800">
+          Catégorie corrigée *
+        </label>
+        <input
+          id="avis-categorie"
+          name="categorie"
+          [(ngModel)]="categorie"
+          #champCategorie="ngModel"
+          required
+          maxlength="255"
+          list="avis-categories"
+          class="mt-2 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-slate-900 focus:outline-2 focus:outline-emerald-600"
+        />
+        <datalist id="avis-categories">
+          @for (suggestion of categoriesSuggerees; track suggestion) {
+            <option [value]="suggestion"></option>
+          }
+        </datalist>
+        @if (champCategorie.invalid && (champCategorie.touched || formulaire.submitted)) {
+          <p class="mt-1 text-sm text-red-700">Indiquez la catégorie corrigée.</p>
+        }
+      </div>
+    }
+
+    <div>
+      <label for="avis-commentaire" class="block text-sm font-semibold text-slate-800">
+        Commentaire *
+      </label>
+      <textarea
+        id="avis-commentaire"
+        name="commentaire"
+        [(ngModel)]="commentaire"
+        #champCommentaire="ngModel"
+        required
+        maxlength="2000"
+        rows="4"
+        placeholder="Exemple : taches brunes à anneaux concentriques sur les feuilles basses."
+        class="mt-2 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-slate-900 focus:outline-2 focus:outline-emerald-600"
+      ></textarea>
+      @if (champCommentaire.invalid && (champCommentaire.touched || formulaire.submitted)) {
+        <p class="mt-1 text-sm text-red-700">Un commentaire est obligatoire.</p>
+      }
+    </div>
+
+    <div>
+      <label for="avis-recommandation" class="block text-sm font-semibold text-slate-800">
+        Recommandation
+      </label>
+      <textarea
+        id="avis-recommandation"
+        name="recommandation"
+        [(ngModel)]="recommandation"
+        maxlength="2000"
+        rows="3"
+        placeholder="Exemple : retirer les feuilles atteintes et surveiller l’humidité."
+        class="mt-2 block w-full min-w-0 rounded-lg border border-slate-300 p-3 text-slate-900 focus:outline-2 focus:outline-emerald-600"
+      ></textarea>
+    </div>
+  </fieldset>
+
+  @if (erreur()) {
+    <p role="alert" class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ erreur() }}</p>
+  }
+  <div class="mt-5 flex justify-end">
+    <button
+      type="submit"
+      [disabled]="envoi()"
+      class="rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50"
+    >
+      {{ envoi() ? 'Enregistrement…' : 'Enregistrer l’avis' }}
+    </button>
+  </div>
+</form>

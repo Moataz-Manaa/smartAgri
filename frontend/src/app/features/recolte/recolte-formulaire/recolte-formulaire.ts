@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -31,8 +31,31 @@ export class RecolteFormulaire implements OnInit {
   auteur = '';
   aujourdhui = this.dateLocale();
 
+  /**
+   * Plantation de la fiche lorsque le formulaire s'ouvre dans son panneau latéral.
+   * Sans cette valeur, le formulaire fonctionne comme une page et lit l'adresse.
+   */
+  @Input() plantationPanneau: number | null = null;
+  /** Activité à modifier dans le panneau ; absente pour une nouvelle saisie. */
+  @Input() activitePanneau: number | null = null;
+  /** Émis après un enregistrement réussi dans le panneau. */
+  @Output() enregistre = new EventEmitter<void>();
+  /** Émis lorsque la saisie est abandonnée dans le panneau. */
+  @Output() annule = new EventEmitter<void>();
+
+  get dansPanneau(): boolean {
+    return this.plantationPanneau !== null;
+  }
+
   ngOnInit(): void {
-    const valeur = this.route.snapshot.paramMap.get('id');
+    if (this.plantationPanneau !== null && this.activitePanneau === null) {
+      this.chargerPlantation(this.plantationPanneau);
+      return;
+    }
+    const valeur =
+      this.activitePanneau !== null
+        ? String(this.activitePanneau)
+        : this.route.snapshot.paramMap.get('id');
     if (valeur === null) {
       this.chargerPlantation(Number(this.route.snapshot.queryParamMap.get('plantationId')));
       return;
@@ -109,12 +132,22 @@ export class RecolteFormulaire implements OnInit {
     operation.subscribe({
       next: () => {
         this.enregistrement.set(false);
-        this.router.navigate(['/plantations', plantation.id]);
+        this.terminer(plantation.id);
       },
       error: (erreur: unknown) => {
         this.enregistrement.set(false);
         this.afficherErreur(erreur);
       },
+    });
+  }
+
+  private terminer(plantationId: number): void {
+    if (this.dansPanneau) {
+      this.enregistre.emit();
+      return;
+    }
+    this.router.navigate(['/plantations', plantationId], {
+      queryParams: { onglet: 'activites', activite: 'recolte' },
     });
   }
 

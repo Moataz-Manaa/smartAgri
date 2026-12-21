@@ -1,0 +1,148 @@
+# SmartAgri complet en local : docker compose up -d --build
+# Les secrets viennent du fichier .env (modèle : .env.example), jamais enregistré dans git.
+# Les ports sont ceux du développement : arrêter d'abord les services lancés à la main.
+#
+# Deux réseaux : smartagri-donnees ne relie que PostgreSQL et le backend, et n'a pas accès
+# à Internet ; smartagri-app relie le reste. Le backend est le seul service présent sur les deux.
+# Images : construites ici (build) ou tirées de Docker Hub par Jenkins
+# (DOCKERHUB_USER et TAG, voir .env.example).
+name: smartagri
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: smartagri
+      POSTGRES_USER: smartagri
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant dans .env}
+    volumes:
+      - postgres-donnees:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartagri -d smartagri"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [smartagri-donnees]
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      smartagri-app:
+        # Nom du serveur d'e-mail enregistré dans le realm Keycloak.
+        aliases: [smartagri-mailpit]
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?KC_BOOTSTRAP_ADMIN_USERNAME manquant dans .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?KC_BOOTSTRAP_ADMIN_PASSWORD manquant dans .env}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?KEYCLOAK_ADMIN_CLIENT_SECRET manquant dans .env}
+      # Adresse publique, celle du navigateur et des jetons ; le backend passe par le réseau interne.
+      KC_HOSTNAME: http://127.0.0.1:8082
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - keycloak-donnees:/opt/keycloak/data
+      - ./keycloak/smartagri-realm.json:/opt/keycloak/data/import/smartagri-realm.json:ro
+      - ./keycloak/themes/smartagri:/opt/keycloak/themes/smartagri:ro
+    ports:
+      - "127.0.0.1:8082:8080"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks: [smartagri-app]
+    restart: unless-stopped
+
+  ml:
+    image: ${DOCKERHUB_USER:-smartagri}/smartagri-ml:${TAG:-latest}
+    build: ./backend/service-ml
+    volumes:
+      # Le modèle n'est pas dans git : il est lu depuis le poste, en lecture seule.
+      # Jenkins donne son chemin absolu, car son espace de travail ne contient pas datasets/.
+      - ${SMARTAGRI_MODELE_DIR:-./datasets/modeles/mobilenetv2-v1}:/modele:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/sante', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [smartagri-app]
+    restart: unless-stopped
+
+  backend:
+    image: ${DOCKERHUB_USER:-smartagri}/smartagri-backend:${TAG:-latest}
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/smartagri
+      DB_PASSWORD: ${DB_PASSWORD}
+      KEYCLOAK_ISSUER: http://127.0.0.1:8082/realms/smartagri
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_CERTS_URL: http://keycloak:8080/realms/smartagri/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
+      SMARTAGRI_ML_URL: http://ml:8000
+      SMTP_HOTE: mailpit
+      SMTP_PORT: "1025"
+      APP_FRONTEND_URL: http://localhost:4200
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      SQL_VISIBLE: "false"
+    volumes:
+      - photos-diagnostic:/donnees/photos-diagnostic
+    ports:
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    networks: [smartagri-donnees, smartagri-app]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      ml:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    image: ${DOCKERHUB_USER:-smartagri}/smartagri-frontend:${TAG:-latest}
+    build: ./frontend
+    ports:
+      - "127.0.0.1:4200:4200"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [smartagri-app]
+    restart: unless-stopped
+
+networks:
+  smartagri-donnees:
+    name: smartagri-donnees
+    # Pas de sortie vers Internet : seule la base et le backend y sont.
+    internal: true
+  smartagri-app:
+    name: smartagri-app
+
+volumes:
+  postgres-donnees:
+  keycloak-donnees:
+  photos-diagnostic:

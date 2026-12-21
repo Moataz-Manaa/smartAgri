@@ -31,10 +31,15 @@ public class TokenServiceImpl implements TokenService {
 
     public TokenServiceImpl(
             @Value("${app.keycloak.issuer}") String issuer,
-            @Value("${app.keycloak.audience}") String audience)
+            @Value("${app.keycloak.audience}") String audience,
+            @Value("${app.keycloak.certs-url:}") String adresseClesConfiguree)
             throws IOException {
 
-        String adresseCles = issuer + "/protocol/openid-connect/certs";
+        // Dans Docker, le backend joint Keycloak par le réseau interne, alors que les jetons
+        // portent l'adresse publique (issuer) vue par le navigateur.
+        String adresseCles = adresseClesConfiguree.isBlank()
+                ? issuer + "/protocol/openid-connect/certs"
+                : adresseClesConfiguree;
 
         sourceCles = JWKSourceBuilder
                 .<SecurityContext>create(

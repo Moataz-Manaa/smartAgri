@@ -28,7 +28,6 @@ export class UtilisateurFormulaire implements OnInit {
   nom = '';
   prenom = '';
   email = '';
-  motDePasse = '';
   role: RoleUtilisateur | null = null;
 
   chargement = signal(false);
@@ -95,9 +94,9 @@ export class UtilisateurFormulaire implements OnInit {
       return;
     }
 
-    if (this.id === null && (this.username.trim() === '' || this.motDePasse.trim() === '')) {
+    if (this.id === null && this.username.trim() === '') {
       formulaire.control.markAllAsTouched();
-      this.erreur.set('L’identifiant et le mot de passe sont obligatoires.');
+      this.erreur.set('L’identifiant est obligatoire.');
       return;
     }
 
@@ -113,7 +112,6 @@ export class UtilisateurFormulaire implements OnInit {
     if (this.id === null) {
       operation = this.utilisateurService.creer({
         username: this.username.trim(),
-        motDePasse: this.motDePasse,
         nom: profil.nom,
         prenom: profil.prenom,
         email: profil.email,
@@ -126,9 +124,30 @@ export class UtilisateurFormulaire implements OnInit {
     this.enregistrement.set(true);
 
     operation.subscribe({
-      next: () => {
-        this.motDePasse = '';
+      next: (utilisateur) => {
         this.enregistrement.set(false);
+        if (this.id === null) {
+          this.utilisateurService.messageCreation.set(
+            utilisateur.invitationEnvoyee === false
+              ? {
+                  succes: false,
+                  texte:
+                    'Compte « ' +
+                    utilisateur.username +
+                    ' » créé, mais l’e-mail d’invitation n’a pas pu partir. ' +
+                    'Utilisez « Renvoyer l’invitation » une fois le serveur d’e-mail disponible.',
+                }
+              : {
+                  succes: true,
+                  texte:
+                    'Compte « ' +
+                    utilisateur.username +
+                    ' » créé. Une invitation a été envoyée à ' +
+                    utilisateur.email +
+                    ' pour choisir le mot de passe.',
+                },
+          );
+        }
         this.router.navigate(['/utilisateurs']);
       },
 

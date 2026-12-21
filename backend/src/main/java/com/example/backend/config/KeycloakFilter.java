@@ -29,6 +29,12 @@ public class KeycloakFilter extends OncePerRequestFilter {
     private final TokenService tokenService;
     private final CompteKeycloakService compteKeycloakService;
 
+    // Contrôle d'état lu par Docker et Jenkins : public, il ne donne que UP ou DOWN.
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return "/actuator/health".equals(request.getRequestURI());
+    }
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,

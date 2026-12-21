@@ -163,7 +163,9 @@ describe('Fertilisations agricoles', () => {
       methodeApplication: null,
       typeEngrais: null,
     });
-    expect(TestBed.inject(Router).url).toBe('/plantations/9');
+    expect(TestBed.inject(Router).url).toBe(
+      '/plantations/9?onglet=activites&activite=fertilisation',
+    );
     expect(navigation.routeNativeElement!.textContent).toContain('Ahmed Ali');
   });
 
@@ -222,7 +224,7 @@ describe('Fertilisations agricoles', () => {
     it('permet la consultation et refuse les formulaires pour ' + metier, async () => {
       role = metier;
       const navigation = await RouterTestingHarness.create();
-      await navigation.navigateByUrl('/plantations/9');
+      await navigation.navigateByUrl('/plantations/9?onglet=activites&activite=fertilisation');
       expect(navigation.routeNativeElement!.textContent).toContain('Operation matinale');
       expect(
         navigation.routeNativeElement!.querySelector('a[href="/fertilisations/5/modifier"]'),

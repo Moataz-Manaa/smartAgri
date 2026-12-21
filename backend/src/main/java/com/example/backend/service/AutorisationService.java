@@ -12,6 +12,7 @@ public interface AutorisationService {
 
     void verifierAdministrateur();
     void verifierAgriculteur();
+    void verifierAgronome();
 
     void verifierAccesParcelle(Long parcelleId);
     void verifierAccesCampagne(Long campagneId);

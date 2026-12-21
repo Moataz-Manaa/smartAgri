@@ -34,6 +34,15 @@
     </p>
   }
 
+  @if (avertissement()) {
+    <p
+      role="alert"
+      class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+    >
+      {{ avertissement() }}
+    </p>
+  }
+
   @if (chargement()) {
     <div
       role="status"
@@ -110,14 +119,14 @@
                 }
               </td>
 
-              <td class="px-6 py-4">
+              <td class="whitespace-nowrap px-6 py-4">
                 <a
                   [routerLink]="['/utilisateurs', utilisateur.id, 'modifier']"
                   [attr.aria-label]="'Modifier ' + utilisateur.username"
-                  class="mr-3 inline-block font-semibold text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600"
-                >
-                  Modifier
-                </a>
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 align-middle text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600 mr-2"
+                  title="Modifier"
+                  ><app-icone-modifier
+                /></a>
 
                 <button
                   type="button"
@@ -126,16 +135,76 @@
                   [attr.aria-label]="
                     (utilisateur.actif ? 'Désactiver ' : 'Activer ') + utilisateur.username
                   "
-                  class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                  [attr.aria-busy]="utilisateurEnCours() === utilisateur.id && !invitationEnCours()"
+                  [title]="utilisateur.actif ? 'Désactiver le compte' : 'Activer le compte'"
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 align-middle text-slate-600 disabled:cursor-wait disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                  [class]="
+                    utilisateur.actif
+                      ? 'hover:border-red-300 hover:bg-red-50 hover:text-red-700'
+                      : 'hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
+                  "
                 >
-                  @if (utilisateurEnCours() === utilisateur.id) {
-                    Traitement…
-                  } @else if (utilisateur.actif) {
-                    Désactiver
-                  } @else {
-                    Activer
-                  }
+                  <svg
+                    viewBox="0 0 24 24"
+                    class="h-4 w-4"
+                    [class.animate-spin]="
+                      utilisateurEnCours() === utilisateur.id && !invitationEnCours()
+                    "
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    @if (utilisateurEnCours() === utilisateur.id && !invitationEnCours()) {
+                      <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+                    } @else {
+                      <circle cx="9" cy="8" r="4" />
+                      <path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 3.5 1.1" />
+                      @if (utilisateur.actif) {
+                        <path d="M17 13l4 4M21 13l-4 4" />
+                      } @else {
+                        <path d="M16 15l2 2 4-4" />
+                      }
+                    }
+                  </svg>
                 </button>
+
+                @if (utilisateur.actif) {
+                  <button
+                    type="button"
+                    (click)="renvoyerInvitation(utilisateur)"
+                    [disabled]="utilisateurEnCours() !== null"
+                    [attr.aria-label]="'Renvoyer l’invitation à ' + utilisateur.username"
+                    [attr.aria-busy]="
+                      utilisateurEnCours() === utilisateur.id && invitationEnCours()
+                    "
+                    title="Renvoyer l’invitation : l’identifiant et un lien pour choisir le mot de passe"
+                    class="ml-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 align-middle text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-wait disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      class="h-4 w-4"
+                      [class.animate-spin]="
+                        utilisateurEnCours() === utilisateur.id && invitationEnCours()
+                      "
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      @if (utilisateurEnCours() === utilisateur.id && invitationEnCours()) {
+                        <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+                      } @else {
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path d="M3.5 6.5L12 13l8.5-6.5" />
+                      }
+                    </svg>
+                  </button>
+                }
               </td>
             </tr>
           }

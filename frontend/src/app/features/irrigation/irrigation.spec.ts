@@ -155,7 +155,7 @@ describe('Irrigations agricoles', () => {
       volume: 500,
       unite: 'LITRE',
     });
-    expect(TestBed.inject(Router).url).toBe('/plantations/9');
+    expect(TestBed.inject(Router).url).toBe('/plantations/9?onglet=activites&activite=irrigation');
     expect(navigation.routeNativeElement!.textContent).toContain('Ahmed Ali');
   });
 
@@ -207,7 +207,7 @@ describe('Irrigations agricoles', () => {
     it('permet la consultation et refuse les formulaires pour ' + metier, async () => {
       role = metier;
       const navigation = await RouterTestingHarness.create();
-      await navigation.navigateByUrl('/plantations/9');
+      await navigation.navigateByUrl('/plantations/9?onglet=activites&activite=irrigation');
       expect(navigation.routeNativeElement!.textContent).toContain('Irrigation matinale');
       expect(
         navigation.routeNativeElement!.querySelector('a[href="/irrigations/5/modifier"]'),

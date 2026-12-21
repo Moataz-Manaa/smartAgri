@@ -62,6 +62,8 @@ public class Alerte {
     private Instant dateCloture;
     @Column(length = 255)
     private String motifCloture;
+    // Renseignée quand l'e-mail d'alerte critique est parti : une alerte n'est annoncée qu'une fois.
+    private Instant dateNotificationCritique;
     @Version
     private Long version;
 }

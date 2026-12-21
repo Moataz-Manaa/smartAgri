@@ -1,0 +1,213 @@
+/*
+ * Identité SmartAgri appliquée au thème keycloak.v2 (PatternFly 5).
+ * Couleurs alignées sur l'application Angular : emerald-700 et slate.
+ */
+
+:root {
+  --sa-vert: #047857;
+  --sa-vert-fonce: #065f46;
+  --sa-vert-clair: #ecfdf5;
+  --sa-texte: #0f172a;
+  --sa-texte-doux: #475569;
+  --sa-bordure: #e2e8f0;
+
+  --pf-v5-global--FontFamily--text: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+  --pf-v5-global--primary-color--100: var(--sa-vert);
+  --pf-v5-global--primary-color--200: var(--sa-vert-fonce);
+  --pf-v5-global--link--Color: var(--sa-vert);
+  --pf-v5-global--link--Color--hover: var(--sa-vert-fonce);
+  --pf-v5-global--active-color--100: var(--sa-vert);
+}
+
+/* Fond : dégradé clair et discret, sans l'image par défaut de Keycloak. */
+.login-pf body,
+#keycloak-bg {
+  background: radial-gradient(circle at 15% 10%, #d1fae5 0, transparent 45%),
+    radial-gradient(circle at 85% 90%, #dcfce7 0, transparent 40%),
+    #f8fafc;
+  background-attachment: fixed;
+  color: var(--sa-texte);
+}
+
+.pf-v5-c-login__container {
+  max-width: 28rem;
+  padding: 2.5rem 1rem;
+}
+
+/* En-tête : marque SmartAgri avec une feuille dessinée en CSS. */
+#kc-header {
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.sa-marque {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--sa-vert);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.sa-marque::before {
+  content: "";
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0 60% 0 60%;
+  background: linear-gradient(135deg, #34d399, var(--sa-vert));
+  box-shadow: inset -0.35rem 0.35rem 0 rgba(255, 255, 255, 0.25);
+}
+
+.sa-slogan {
+  color: var(--sa-texte-doux);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+/* Carte du formulaire. */
+.pf-v5-c-login__main {
+  border: 1px solid var(--sa-bordure);
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+/* Le thème keycloak.v2 ajoute un liseré bleu en haut de la carte : on le passe en vert. */
+.pf-v5-c-login__main-header {
+  padding-top: 2rem;
+  border-top-color: var(--sa-vert) !important;
+}
+
+#kc-page-title {
+  color: var(--sa-texte);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.pf-v5-c-form__label-text {
+  color: var(--sa-texte);
+  font-weight: 600;
+}
+
+/*
+ * Champs : PatternFly dessine les bordures avec ::before et ::after.
+ * On les remplace par une bordure simple, comme dans les formulaires Angular.
+ */
+.pf-v5-c-form-control {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border: 0 !important;
+}
+
+.pf-v5-c-form-control:hover {
+  border-color: #94a3b8;
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--sa-vert);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.2);
+}
+
+.pf-v5-c-form-control.pf-m-error {
+  border-color: #b91c1c;
+}
+
+/* Le mot de passe et son bouton « Montrer » forment un seul champ visuel. */
+.pf-v5-c-input-group .pf-v5-c-input-group__item:first-child .pf-v5-c-form-control {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border: 1px solid #cbd5e1;
+  border-left: 0;
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: #f8fafc;
+}
+
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+  border: 0;
+}
+
+/* Bouton principal. */
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--sa-vert);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--sa-vert-fonce);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--sa-vert-fonce);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--sa-vert-fonce);
+  border-radius: 0.5rem;
+  font-weight: 600;
+  padding-block: 0.7rem;
+}
+
+.pf-v5-c-button:focus-visible {
+  outline: 2px solid var(--sa-vert);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-check__input {
+  accent-color: var(--sa-vert);
+}
+
+a,
+.pf-v5-c-button.pf-m-link {
+  color: var(--sa-vert);
+}
+
+a:hover,
+.pf-v5-c-button.pf-m-link:hover {
+  color: var(--sa-vert-fonce);
+}
+
+/* Messages d'erreur ou d'information : coins arrondis comme dans l'application. */
+.pf-v5-c-alert {
+  border-radius: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .pf-v5-c-login__container {
+    padding: 1.5rem 0.75rem;
+  }
+
+  .sa-marque {
+    font-size: 1.7rem;
+  }
+}
+
+/* Page intermédiaire du lien d'invitation : le lien « Continuer » devient un bouton. */
+#kc-info-message a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--sa-vert);
+  padding: 0.65rem 1.25rem;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#kc-info-message a:hover,
+#kc-info-message a:focus-visible {
+  background: var(--sa-vert-fonce);
+  color: #fff;
+}

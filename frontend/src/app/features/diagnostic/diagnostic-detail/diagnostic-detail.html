@@ -1,0 +1,143 @@
+<section class="mx-auto max-w-5xl">
+  @if (diagnostic(); as demande) {
+    <a
+      [routerLink]="['/plantations', demande.plantationId]"
+      class="font-medium text-emerald-700 hover:underline"
+    >
+      ← Retour à la plantation
+    </a>
+  } @else {
+    <a routerLink="/plantations" class="font-medium text-emerald-700 hover:underline">
+      ← Retour aux plantations
+    </a>
+  }
+
+  <h1 class="mt-6 text-3xl font-bold text-slate-900">Diagnostic par photo</h1>
+
+  @if (chargement()) {
+    <p role="status" class="mt-5 text-slate-600">Chargement du diagnostic…</p>
+  } @else if (erreur()) {
+    <p role="alert" class="mt-5 rounded-xl bg-red-50 p-4 text-red-800">{{ erreur() }}</p>
+  } @else if (diagnostic(); as demande) {
+    <p class="mt-2 break-words text-sm text-slate-600">
+      Envoyé le {{ demande.dateDemande | date: 'dd/MM/yyyy à HH:mm' }} par
+      {{ demande.auteurPrenom }} {{ demande.auteurNom }}
+    </p>
+
+    <div class="mt-6 grid items-start gap-5 lg:grid-cols-2">
+      <article
+        aria-labelledby="titre-photo-diagnostic"
+        class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h2 id="titre-photo-diagnostic" class="text-lg font-bold text-slate-900">Photo envoyée</h2>
+        @if (chargementPhoto()) {
+          <p role="status" class="mt-4 text-sm text-slate-600">Chargement de la photo…</p>
+        } @else if (erreurPhoto()) {
+          <p role="status" class="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+            {{ erreurPhoto() }}
+          </p>
+        } @else if (photo(); as url) {
+          <img
+            [src]="url"
+            alt="Photo envoyée avec la demande de diagnostic"
+            class="mt-4 max-h-104 w-full rounded-xl bg-slate-50 object-contain"
+            (error)="signalerPhotoIllisible()"
+          />
+        }
+      </article>
+
+      <article
+        aria-labelledby="titre-analyse-diagnostic"
+        class="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h2 id="titre-analyse-diagnostic" class="text-lg font-bold text-slate-900">
+          Analyse automatique
+        </h2>
+        <p
+          class="mt-3 inline-block rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700"
+        >
+          {{ etatsAnalyse[demande.statutAnalyse].libelle }}
+        </p>
+        @if (etatsAnalyse[demande.statutAnalyse].message; as message) {
+          <p class="mt-3 text-sm text-slate-600">{{ message }}</p>
+        }
+        <dl class="mt-4 space-y-4">
+          @if (demande.categoriePredite) {
+            <div>
+              <dt class="text-sm text-slate-600">Catégorie proposée</dt>
+              <dd class="mt-1 break-words font-semibold text-slate-900">
+                {{ demande.categoriePredite }}
+              </dd>
+            </div>
+          }
+          @if (demande.score !== null) {
+            <div>
+              <dt class="text-sm text-slate-600">Score du modèle</dt>
+              <dd class="mt-1 font-semibold text-slate-900">
+                {{ demande.score | percent: '1.0-1' }}
+              </dd>
+            </div>
+          }
+          @if (demande.versionModele) {
+            <div>
+              <dt class="text-sm text-slate-600">Version du modèle</dt>
+              <dd class="mt-1 break-words text-slate-900">{{ demande.versionModele }}</dd>
+            </div>
+          }
+        </dl>
+      </article>
+    </div>
+
+    <article
+      aria-labelledby="titre-avis-diagnostic"
+      class="mt-5 min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
+      <h2 id="titre-avis-diagnostic" class="text-lg font-bold text-slate-900">Avis agronomique</h2>
+      @if (demande.decisionAvis) {
+        <p
+          class="mt-3 inline-block rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800"
+        >
+          {{ decisionsAvis[demande.decisionAvis] }}
+        </p>
+        <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+          @if (demande.categorieRetenue) {
+            <div>
+              <dt class="text-sm text-slate-600">Catégorie retenue</dt>
+              <dd class="mt-1 break-words font-semibold text-slate-900">
+                {{ demande.categorieRetenue }}
+              </dd>
+            </div>
+          }
+          <div>
+            <dt class="text-sm text-slate-600">Avis donné</dt>
+            <dd class="mt-1 break-words text-slate-900">
+              le {{ demande.dateAvis | date: 'dd/MM/yyyy à HH:mm' }} par
+              {{ demande.auteurAvisPrenom }} {{ demande.auteurAvisNom }}
+            </dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="text-sm text-slate-600">Commentaire</dt>
+            <dd class="mt-1 whitespace-pre-line break-words text-slate-900">
+              {{ demande.commentaireAvis }}
+            </dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="text-sm text-slate-600">Recommandation</dt>
+            <dd class="mt-1 whitespace-pre-line break-words text-slate-900">
+              {{ demande.recommandation || 'Aucune recommandation' }}
+            </dd>
+          </div>
+        </dl>
+      } @else if (estAgronome) {
+        <p class="mt-1 text-sm text-slate-600">
+          Examinez la photo et la proposition du modèle. L’analyse automatique reste conservée.
+        </p>
+        <app-diagnostic-avis [diagnostic]="demande" (avisDonne)="diagnostic.set($event)" />
+      } @else {
+        <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-900">
+          En attente d’un avis agronomique
+        </p>
+      }
+    </article>
+  }
+</section>

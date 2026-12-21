@@ -1,8 +1,9 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth';
+import { redirigerSansAcces } from './redirection';
 
-export const lectureGuard: CanActivateFn = () => {
+export const lectureGuard: CanActivateFn = (_route, etat) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   if (
@@ -13,5 +14,5 @@ export const lectureGuard: CanActivateFn = () => {
   ) {
     return true;
   }
-  return router.createUrlTree(['/acces-refuse']);
+  return redirigerSansAcces(authService, router, etat.url);
 };
