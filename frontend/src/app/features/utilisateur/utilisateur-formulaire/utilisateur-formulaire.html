@@ -155,35 +155,15 @@
       </div>
 
       @if (id === null) {
-        <div>
-          <label for="motDePasse" class="libelle"> Mot de passe initial * </label>
-
-          <input
-            id="motDePasse"
-            name="motDePasse"
-            [(ngModel)]="motDePasse"
-            #motDePasseChamp="ngModel"
-            type="password"
-            required
-            minlength="8"
-            maxlength="128"
-            autocomplete="new-password"
-            class="champ"
-            aria-describedby="mot-de-passe-aide mot-de-passe-erreur"
-          />
-
-          <p id="mot-de-passe-aide" class="mt-1 text-sm text-slate-500">
-            Entre 8 et 128 caractères.
+        <div
+          class="rounded-lg border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-900 sm:col-span-2"
+        >
+          <p class="font-semibold">Invitation par e-mail</p>
+          <p class="mt-1">
+            Vous n’avez pas à choisir de mot de passe. À la création, la personne reçoit à l’adresse
+            indiquée son identifiant et un lien, valable 3 jours, pour choisir elle-même son mot de
+            passe.
           </p>
-
-          @if (
-            (motDePasseChamp.touched || formulaire.submitted) &&
-            (motDePasseChamp.invalid || motDePasse.trim() === '')
-          ) {
-            <p id="mot-de-passe-erreur" class="mt-1 text-sm text-red-700">
-              Renseigne un mot de passe valide.
-            </p>
-          }
         </div>
       }
     </fieldset>

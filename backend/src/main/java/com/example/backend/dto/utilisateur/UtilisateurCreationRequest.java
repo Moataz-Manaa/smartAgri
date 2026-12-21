@@ -12,6 +12,10 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+/**
+ * Création d'un compte par l'administrateur. Aucun mot de passe n'est saisi :
+ * l'utilisateur reçoit un e-mail d'invitation et choisit lui-même le sien.
+ */
 public class UtilisateurCreationRequest {
 
     @NotBlank(message = "L’identifiant de connexion est obligatoire")
@@ -30,14 +34,6 @@ public class UtilisateurCreationRequest {
     @Email(message = "L’adresse email est invalide")
     @Size(max = 255, message = "L’email ne doit pas dépasser 255 caractères")
     private String email;
-
-    @NotBlank(message = "Le mot de passe est obligatoire")
-    @Size(
-        min = 8,
-        max = 128,
-        message = "Le mot de passe doit contenir entre 8 et 128 caractères"
-    )
-    private String motDePasse;
 
     @NotNull(message = "Le rôle est obligatoire")
     private Role role;

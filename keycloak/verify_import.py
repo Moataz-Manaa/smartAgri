@@ -94,6 +94,7 @@ def main():
                "--env", "KC_BOOTSTRAP_ADMIN_USERNAME",
                "--env", "KC_BOOTSTRAP_ADMIN_PASSWORD",
                "--mount", "type=bind,source=" + str(FOLDER) + ",target=/opt/keycloak/data/import,readonly",
+               "--mount", "type=bind,source=" + str(FOLDER / "themes" / "smartagri") + ",target=/opt/keycloak/themes/smartagri,readonly",
                IMAGE, "start-dev", "--import-realm", environment=environment)
         started = True
         ports = json.loads(docker("inspect", CONTAINER, "--format", "{{json .NetworkSettings.Ports}}"))

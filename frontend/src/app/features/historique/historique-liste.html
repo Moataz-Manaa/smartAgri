@@ -6,7 +6,7 @@
   <p class="mt-2 text-sm text-slate-500">
     Toutes les activités de la plantation, de la plus récente à la plus ancienne.
   </p>
-  <form (ngSubmit)="charger()" class="mt-6 grid gap-5 md:grid-cols-3">
+  <form (ngSubmit)="charger()" class="mt-5 grid items-end gap-4 md:grid-cols-[1fr_1fr_1fr_auto]">
     <div class="min-w-0">
       <label for="historique-type" class="libelle">Type d’activité</label>
       <select id="historique-type" name="type" [(ngModel)]="type" class="champ">
@@ -32,7 +32,7 @@
       <label for="historique-fin" class="libelle">Date de fin</label>
       <input id="historique-fin" type="date" name="dateFin" [(ngModel)]="dateFin" class="champ" />
     </div>
-    <div class="flex flex-wrap gap-3 md:col-span-3">
+    <div class="flex flex-wrap gap-2">
       <button
         type="submit"
         class="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
@@ -44,7 +44,7 @@
         (click)="reinitialiser()"
         class="rounded-lg border border-slate-300 px-4 py-2 text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-600"
       >
-        Réinitialiser les filtres
+        Réinitialiser
       </button>
     </div>
   </form>
@@ -61,32 +61,52 @@
         Aucune activité pour cette sélection.
       </p>
     } @else {
-      <ol class="mt-5 space-y-4 border-l-2 border-emerald-100 pl-4">
-        @for (activite of activites(); track activite.type + '-' + activite.id) {
-          <li class="rounded-xl border border-slate-200 p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="font-semibold text-emerald-800">{{ libelles[activite.type] }}</h3>
-              <time [attr.datetime]="activite.date" class="text-sm text-slate-500">{{
-                activite.date | date: 'dd/MM/yyyy'
-              }}</time>
+      <ol class="mt-5">
+        @for (
+          activite of activites();
+          track activite.type + '-' + activite.id;
+          let derniere = $last
+        ) {
+          <li class="relative flex gap-4 pb-5">
+            @if (!derniere) {
+              <span
+                class="absolute top-11 bottom-0 left-5 w-px bg-slate-200"
+                aria-hidden="true"
+              ></span>
+            }
+            <span
+              class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-4 ring-white"
+              [class]="apparence[activite.type].pastille"
+            >
+              <app-icone-activite [type]="activite.type" class="h-5 w-5" />
+            </span>
+            <div class="min-w-0 flex-1 pt-1">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h3 class="font-semibold text-slate-900">
+                  {{ libelles[activite.type] }}
+                  @if (activite.quantite !== null) {
+                    <span class="font-normal text-slate-700">
+                      · {{ activite.quantite | number: '1.0-3' }}
+                      {{ unites[activite.unite || ''] || activite.unite }}</span
+                    >
+                  }
+                </h3>
+                <time [attr.datetime]="activite.date" class="text-sm text-slate-500">{{
+                  activite.date | date: 'dd/MM/yyyy'
+                }}</time>
+              </div>
+              @if (activite.nomProduit) {
+                <p class="mt-1 font-medium text-slate-800">{{ activite.nomProduit }}</p>
+              }
+              @if (activite.description) {
+                <p class="mt-1 whitespace-pre-line break-words text-slate-700">
+                  {{ activite.description }}
+                </p>
+              }
+              <p class="mt-1 text-sm text-slate-500">
+                Saisie par {{ activite.auteurPrenom }} {{ activite.auteurNom }}
+              </p>
             </div>
-            @if (activite.nomProduit) {
-              <p class="mt-2 font-medium text-slate-800">{{ activite.nomProduit }}</p>
-            }
-            @if (activite.quantite !== null) {
-              <p class="mt-2 text-slate-700">
-                {{ activite.quantite | number: '1.0-3' }}
-                {{ unites[activite.unite || ''] || activite.unite }}
-              </p>
-            }
-            @if (activite.description) {
-              <p class="mt-2 whitespace-pre-line break-words text-slate-700">
-                {{ activite.description }}
-              </p>
-            }
-            <p class="mt-3 text-sm text-slate-500">
-              Saisie par {{ activite.auteurPrenom }} {{ activite.auteurNom }}
-            </p>
           </li>
         }
       </ol>

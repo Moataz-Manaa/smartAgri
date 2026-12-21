@@ -112,9 +112,10 @@
                   <a
                     [routerLink]="['/plantations', plantation.id, 'modifier']"
                     [attr.aria-label]="'Modifier la plantation ' + plantation.id"
-                    class="font-semibold text-emerald-700 hover:underline"
-                    >Modifier</a
-                  >
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 align-middle text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                    title="Modifier"
+                    ><app-icone-modifier
+                  /></a>
                 }
               </td>
             </tr>

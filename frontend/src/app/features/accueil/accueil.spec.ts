@@ -183,7 +183,9 @@ describe('Accueil selon le rôle', () => {
       role = 'AUTRE';
       const navigation = await RouterTestingHarness.create();
       await navigation.navigateByUrl('/accueil');
-      expect(TestBed.inject(Router).url).toBe('/acces-refuse');
+      expect(TestBed.inject(Router).url).toBe(
+        cas === 'deconnecte' ? '/connexion?retour=%2Faccueil' : '/acces-refuse',
+      );
       expect(parcelles.consulterPage).not.toHaveBeenCalled();
       expect(utilisateurs.consulterPage).not.toHaveBeenCalled();
     });

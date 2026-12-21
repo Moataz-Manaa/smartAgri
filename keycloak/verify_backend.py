@@ -55,6 +55,7 @@ def main():
                "--env", "KEYCLOAK_ADMIN_CLIENT_SECRET", "--env", "KC_BOOTSTRAP_ADMIN_USERNAME",
                "--env", "KC_BOOTSTRAP_ADMIN_PASSWORD",
                "--mount", "type=bind,source=" + str(IMPORT) + ",target=/opt/keycloak/data/import,readonly",
+               "--mount", "type=bind,source=" + str(IMPORT / "themes" / "smartagri") + ",target=/opt/keycloak/themes/smartagri,readonly",
                IMAGE, "start-dev", "--import-realm", environment=environment)
         containers.append(keycloak)
         base = "http://127.0.0.1:" + port(keycloak, 8080)
@@ -71,11 +72,13 @@ def main():
                 time.sleep(2)
         docker("exec", database, "pg_isready", "-U", "smartagri_recette", "-d", "smartagri_recette")
         print("Services prêts ; exécution des tests backend réels.", flush=True)
-        arguments = [maven, "-o", "-B", "-Dtest=RecetteKeycloakTests", "-Dlogging.level.root=ERROR"]
+        # Test d'intégration lancé seul par Failsafe ; sans tests unitaires ni seuil JaCoCo.
+        arguments = [maven, "-o", "-B", "-Dit.test=RecetteKeycloakIT", "-DskipUnitTests=true",
+                     "-Djacoco.skip=true", "-Dlogging.level.root=ERROR"]
         repository = Path(environment.get("SMARTAGRI_MAVEN_REPOSITORY", str(Path.home() / ".m2" / "repository")))
         if repository.is_dir():
             arguments.append("-Dmaven.repo.local=" + str(repository))
-        arguments.append("test")
+        arguments.append("verify")
         report = ROOT / "backend" / "target" / "recette-reelle.log"
         report.parent.mkdir(exist_ok=True)
         with report.open("w", encoding="utf-8") as output:

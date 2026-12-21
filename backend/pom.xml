@@ -28,6 +28,11 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<jacoco.version>0.8.16</jacoco.version>
+		<!-- Stage « Tests d'intégration » de Jenkins : mvn verify -DskipUnitTests=true -->
+		<skipUnitTests>false</skipUnitTests>
+		<!-- Seuil de couverture des lignes, vérifié par jacoco:check à la phase verify. -->
+		<jacoco.couverture.minimum>0.70</jacoco.couverture.minimum>
 	</properties>
 	<dependencies>
         <dependency>
@@ -42,6 +47,10 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
 		<dependency>
@@ -77,6 +86,11 @@
 		</dependency>
 
 		<dependency>
+    	<groupId>org.springframework.boot</groupId>
+    	<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
+		<dependency>
     	<groupId>com.nimbusds</groupId>
     	<artifactId>nimbus-jose-jwt</artifactId>
     	<version>10.10</version>
@@ -94,6 +108,70 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- Tests unitaires : classes *Tests, JUnit 5 et Mockito, sans contexte Spring. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<skipTests>${skipUnitTests}</skipTests>
+				</configuration>
+			</plugin>
+			<!-- Tests d'intégration : classes *IT, contexte Spring complet avec le profil « test » et H2. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- Couverture : un seul fichier target/jacoco.exec alimenté par les deux familles de tests,
+			     puis rapport (XML pour SonarQube et Jenkins, HTML) et seuil à la phase verify. -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<executions>
+					<execution>
+						<id>agent</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>rapport</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>seuil</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>${jacoco.couverture.minimum}</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
@@ -133,5 +211,31 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- Tests fonctionnels (classes *FT) contre la stack déployée par docker compose :
+		     mvn verify -Pfonctionnels. Ni tests unitaires, ni tests d'intégration, ni JaCoCo. -->
+		<profile>
+			<id>fonctionnels</id>
+			<properties>
+				<skipUnitTests>true</skipUnitTests>
+				<jacoco.skip>true</jacoco.skip>
+			</properties>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-failsafe-plugin</artifactId>
+						<configuration>
+							<includes>
+								<include>**/*FT.java</include>
+							</includes>
+							<reportsDirectory>${project.build.directory}/fonctionnels-reports</reportsDirectory>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

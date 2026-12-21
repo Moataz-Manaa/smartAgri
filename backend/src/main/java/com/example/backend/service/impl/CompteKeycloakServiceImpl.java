@@ -11,7 +11,6 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.UserResource;
-import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +36,15 @@ public class CompteKeycloakServiceImpl implements CompteKeycloakService {
     @Value("${app.keycloak.realm}")
     private String realmName;
 
+    @Value("${app.invitation.client-id}")
+    private String clientInvitation;
+
+    @Value("${app.invitation.redirection}")
+    private String redirectionInvitation;
+
+    @Value("${app.invitation.duree-secondes}")
+    private int dureeInvitationSecondes;
+
     @Override
     public String creer(UtilisateurCreationRequest request) {
         String keycloakId = null;
@@ -47,13 +55,6 @@ public class CompteKeycloakServiceImpl implements CompteKeycloakService {
             RoleRepresentation role = realm.roles()
                     .get(request.getRole().name())
                     .toRepresentation();
-
-            CredentialRepresentation motDePasse =
-                    new CredentialRepresentation();
-
-            motDePasse.setType(CredentialRepresentation.PASSWORD);
-            motDePasse.setValue(request.getMotDePasse());
-            motDePasse.setTemporary(false);
 
             UserRepresentation compte = new UserRepresentation();
 
@@ -67,7 +68,8 @@ public class CompteKeycloakServiceImpl implements CompteKeycloakService {
             // Activation après l’enregistrement du profil PostgreSQL.
             compte.setEnabled(false);
 
-            compte.setCredentials(List.of(motDePasse));
+            // Pas de mot de passe : l'utilisateur le choisit depuis l'e-mail d'invitation.
+            compte.setEmailVerified(false);
 
             try (Response response = realm.users().create(compte)) {
                 if (response.getStatus() == 409) {
@@ -139,6 +141,38 @@ public class CompteKeycloakServiceImpl implements CompteKeycloakService {
             if (!actif) {
                 utilisateur.logout();
             }
+
+        } catch (RuntimeException exception) {
+            throw traduireErreur(exception);
+        }
+    }
+
+    @Override
+    public void envoyerInvitation(String keycloakId) {
+        try {
+            // Keycloak envoie l'e-mail avec son thème SmartAgri. Le lien mène à l'écran
+            // « Mettre à jour le mot de passe », puis à l'application.
+            keycloakAdmin.realm(realmName)
+                    .users()
+                    .get(keycloakId)
+                    .executeActionsEmail(
+                            clientInvitation,
+                            redirectionInvitation,
+                            dureeInvitationSecondes,
+                            List.of("UPDATE_PASSWORD")
+                    );
+
+        } catch (WebApplicationException exception) {
+            // Keycloak répond 500 lorsque le serveur d'e-mail est injoignable ou non configuré.
+            if (exception.getResponse().getStatus() == 500
+                    || exception.getResponse().getStatus() == 400) {
+                throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "L’e-mail d’invitation n’a pas pu être envoyé. "
+                                + "Vérifiez la configuration du serveur d’e-mail."
+                );
+            }
+            throw traduireErreur(exception);
 
         } catch (RuntimeException exception) {
             throw traduireErreur(exception);

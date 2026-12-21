@@ -148,7 +148,7 @@ describe('Observations agricoles', () => {
       dateObservation: '2020-06-01',
       description: 'Feuilles jaunes',
     });
-    expect(TestBed.inject(Router).url).toBe('/plantations/9');
+    expect(TestBed.inject(Router).url).toBe('/plantations/9?onglet=activites&activite=observation');
     expect(navigation.routeNativeElement!.textContent).toContain('Ahmed Ali');
   });
 
@@ -198,7 +198,7 @@ describe('Observations agricoles', () => {
     it('permet la consultation et refuse les formulaires pour ' + metier, async () => {
       role = metier;
       const navigation = await RouterTestingHarness.create();
-      await navigation.navigateByUrl('/plantations/9');
+      await navigation.navigateByUrl('/plantations/9?onglet=activites&activite=observation');
       expect(navigation.routeNativeElement!.textContent).toContain('Feuilles jaunes');
       expect(
         navigation.routeNativeElement!.querySelector('a[href="/observations/5/modifier"]'),

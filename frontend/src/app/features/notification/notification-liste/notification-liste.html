@@ -1,0 +1,106 @@
+<section aria-labelledby="titre-notifications" class="mx-auto max-w-3xl">
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold text-emerald-700">Votre espace</p>
+      <h1 id="titre-notifications" class="mt-2 text-3xl font-bold text-slate-900">Notifications</h1>
+      <p class="mt-2 text-sm text-slate-600">
+        @if (nonLues() === 0) {
+          Vous êtes à jour : aucune notification non lue.
+        } @else {
+          {{ nonLues() }} {{ nonLues() === 1 ? 'notification non lue' : 'notifications non lues' }}.
+        }
+      </p>
+    </div>
+    @if (nonLues() > 0) {
+      <button
+        type="button"
+        (click)="toutMarquerCommeLu()"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+      >
+        Tout marquer comme lu
+      </button>
+    }
+  </header>
+
+  @if (erreur()) {
+    <p
+      role="alert"
+      class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+    >
+      {{ erreur() }}
+    </p>
+  }
+
+  @if (chargement()) {
+    <p role="status" class="text-sm text-slate-600">Chargement des notifications…</p>
+  } @else if (notifications().length === 0 && !erreur()) {
+    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+      <p class="font-semibold text-slate-900">Aucune notification pour le moment</p>
+      <p class="mt-2 text-sm text-slate-600">
+        Vous serez prévenu ici des avis sur vos diagnostics, des photos à examiner et des alertes
+        météo critiques.
+      </p>
+    </div>
+  } @else {
+    <ul
+      class="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+    >
+      @for (notification of notifications(); track notification.id) {
+        <li>
+          <button
+            type="button"
+            (click)="ouvrir(notification)"
+            class="flex w-full gap-3 p-4 text-left transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 sm:p-5"
+            [class.bg-emerald-50]="notification.dateLecture === null"
+          >
+            <span
+              aria-hidden="true"
+              class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+              [class.bg-emerald-600]="notification.dateLecture === null"
+            ></span>
+            <span class="min-w-0 flex-1">
+              <span class="flex flex-wrap items-center gap-2">
+                <span
+                  class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                  [class]="apparence[notification.type].pastille"
+                >
+                  {{ apparence[notification.type].libelle }}
+                </span>
+                <span
+                  class="text-slate-900"
+                  [class.font-bold]="notification.dateLecture === null"
+                  [class.font-medium]="notification.dateLecture !== null"
+                >
+                  {{ notification.titre }}
+                </span>
+                @if (notification.dateLecture === null) {
+                  <span class="sr-only">(non lue)</span>
+                }
+              </span>
+              <span class="mt-1 block text-sm break-words text-slate-700">
+                {{ notification.message }}
+              </span>
+              <span class="mt-1 block text-xs text-slate-500">
+                {{ notification.dateCreation | date: 'dd/MM/yyyy à HH:mm' }}
+              </span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (totalElements() > 0) {
+      <div class="mt-4">
+        <app-pagination
+          [page]="page()"
+          [taille]="taille()"
+          [totalElements]="totalElements()"
+          [totalPages]="totalPages()"
+          [desactive]="chargement()"
+          (pageChange)="changerPage($event)"
+          (tailleChange)="changerTaille($event)"
+        />
+      </div>
+    }
+  }
+</section>

@@ -120,7 +120,7 @@ describe('Parcours Angular des alertes', () => {
     connecte = false;
     const navigation = await RouterTestingHarness.create();
     await navigation.navigateByUrl('/alertes');
-    expect(TestBed.inject(Router).url).toBe('/acces-refuse');
+    expect(TestBed.inject(Router).url).toBe('/connexion?retour=%2Falertes');
     connecte = true;
     role = 'AUTRE';
     await navigation.navigateByUrl('/alertes/1');

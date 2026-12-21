@@ -1,99 +1,153 @@
 <section aria-labelledby="titre-recoltes">
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h2 id="titre-recoltes" class="text-2xl font-bold text-slate-900">Récoltes</h2>
-      <p class="mt-2 text-sm text-slate-600">
-        Les quantités réellement récoltées sur cette plantation.
-      </p>
-    </div>
-    @if (authService.possedeRole('AGRICULTEUR') && !cloturee && !erreur()) {
-      <a
-        routerLink="/recoltes/nouvelle"
-        [queryParams]="{ plantationId: plantationId }"
-        class="rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
-        >Enregistrer une récolte</a
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span
+        class="flex h-10 w-10 items-center justify-center rounded-full bg-orange-50 text-orange-700"
       >
+        <app-icone-activite type="RECOLTE" class="h-5 w-5" />
+      </span>
+      <div>
+        <h2 id="titre-recoltes" class="text-lg font-bold text-slate-900">Récoltes</h2>
+        @if (!chargement() && !erreur()) {
+          <p class="text-sm text-slate-500">{{ totalElements() }} récolte(s) enregistrée(s)</p>
+        }
+      </div>
+    </div>
+    @if (peutSaisir() && !erreur()) {
+      <button
+        type="button"
+        (click)="ajouter.emit()"
+        class="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Nouvelle récolte
+      </button>
     }
   </div>
   @if (chargement()) {
-    <p role="status" class="rounded-xl bg-white p-6 text-slate-600">Chargement des récoltes…</p>
+    <p role="status" class="mt-4 rounded-xl bg-white p-6 text-slate-600">
+      Chargement des récoltes…
+    </p>
   } @else if (erreur()) {
-    <p role="alert" class="rounded-xl bg-red-50 p-5 text-red-800">{{ erreur() }}</p>
+    <p role="alert" class="mt-4 rounded-xl bg-red-50 p-5 text-red-800">{{ erreur() }}</p>
   } @else {
-    <div class="mb-5 grid gap-4 sm:grid-cols-2">
-      <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-5">
-        <p class="text-sm font-medium text-emerald-800">Quantité totale récoltée</p>
-        <p class="mt-2 text-2xl font-bold text-emerald-900" data-testid="total-recolte">
+    <dl class="mt-4 grid gap-3 sm:grid-cols-2">
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <dt class="text-xs text-slate-500">Quantité totale récoltée</dt>
+        <dd class="mt-1 text-xl font-bold text-slate-900" data-testid="total-recolte">
           {{ quantiteTotale() | number: '1.0-3' }} kg
-        </p>
-        <p class="mt-1 text-xs text-emerald-800">
-          Toutes les récoltes de cette plantation pour cette campagne. 1 t = 1 000 kg.
+        </dd>
+        <p class="mt-1 text-xs text-slate-500">
+          Toutes les récoltes de la campagne. 1 t = 1 000 kg.
         </p>
       </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-5">
-        <p class="text-sm font-medium text-slate-600">Rendement réel enregistré</p>
-        <p class="mt-2 text-2xl font-bold text-slate-900" data-testid="rendement-recolte">
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <dt class="text-xs text-slate-500">Rendement réel</dt>
+        <dd class="mt-1 text-xl font-bold text-slate-900" data-testid="rendement-recolte">
           {{ rendement() !== null ? (rendement() | number: '1.0-3') + ' kg/ha' : 'Non disponible' }}
-        </p>
-        @if (superficie() !== null) {
-          <p class="mt-1 text-xs text-slate-600">
-            Superficie de la plantation : {{ superficie() | number: '1.0-6' }} ha.
-          </p>
-        }
-        <p class="mt-2 text-xs text-slate-500">
-          Cumul récolté divisé par la superficie. Mis à jour au fil des récoltes.
+        </dd>
+        <p class="mt-1 text-xs text-slate-500">
+          @if (superficie() !== null) {
+            Sur {{ superficie() | number: '1.0-6' }} ha : cumul récolté divisé par la superficie.
+          } @else {
+            Cumul récolté divisé par la superficie.
+          }
         </p>
       </div>
-    </div>
+    </dl>
     @if (recoltes().length === 0) {
-      <p
-        class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600"
-      >
-        Aucune récolte enregistrée pour cette plantation.
-      </p>
-    } @else {
-      <div class="space-y-4">
-        @for (recolte of recoltes(); track recolte.id) {
-          <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 class="font-semibold text-slate-900">
-                  {{ recolte.dateRecolte | date: 'dd/MM/yyyy' }} —
-                  {{ recolte.quantite | number: '1.0-3' }}
-                  {{ recolte.unite === 'KILOGRAMME' ? 'kg' : 't' }}
-                </h3>
-                <p class="mt-1 text-sm text-slate-500">
-                  Saisie par {{ recolte.auteurPrenom }} {{ recolte.auteurNom }}
-                </p>
-              </div>
-              @if (
-                authService.possedeRole('AGRICULTEUR') && !cloturee && !recolte.campagneCloturee
-              ) {
-                <a
-                  [routerLink]="['/recoltes', recolte.id, 'modifier']"
-                  [attr.aria-label]="'Modifier la récolte du ' + recolte.dateRecolte"
-                  class="text-sm font-semibold text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600"
-                  >Modifier</a
-                >
-              }
-            </div>
-            @if (recolte.commentaire) {
-              <p class="mt-3 whitespace-pre-line break-words leading-relaxed text-slate-700">
-                {{ recolte.commentaire }}
-              </p>
-            }
-          </article>
+      <div class="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <p class="font-medium text-slate-800">Aucune récolte enregistrée pour cette plantation.</p>
+        <p class="mt-1 text-sm text-slate-500">
+          Le rendement se calcule automatiquement à partir des quantités récoltées.
+        </p>
+        @if (peutSaisir()) {
+          <button
+            type="button"
+            (click)="ajouter.emit()"
+            class="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Enregistrer la première récolte
+          </button>
         }
       </div>
+    } @else {
+      <ul class="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+        @for (recolte of recoltes(); track recolte.id) {
+          <li class="flex items-start gap-3 p-4 sm:gap-4">
+            <time
+              [attr.datetime]="recolte.dateRecolte"
+              class="w-16 shrink-0 rounded-lg bg-slate-50 px-1 py-2 text-center"
+            >
+              <span class="block text-sm font-bold text-slate-900">{{
+                recolte.dateRecolte | date: 'dd/MM'
+              }}</span>
+              <span class="block text-xs text-slate-500">{{
+                recolte.dateRecolte | date: 'yyyy'
+              }}</span>
+            </time>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-semibold break-words text-slate-900">
+                {{ recolte.quantite | number: '1.0-3' }}
+                {{ recolte.unite === 'KILOGRAMME' ? 'kg' : 't' }}
+              </h3>
+              @if (recolte.commentaire) {
+                <p class="mt-2 text-sm whitespace-pre-line break-words text-slate-700">
+                  {{ recolte.commentaire }}
+                </p>
+              }
+              <p class="mt-2 text-xs text-slate-500">
+                Saisie par {{ recolte.auteurPrenom }} {{ recolte.auteurNom }}
+              </p>
+            </div>
+            @if (peutSaisir() && !recolte.campagneCloturee) {
+              <button
+                type="button"
+                (click)="modifier.emit(recolte.id)"
+                [attr.aria-label]="
+                  'Modifier la récolte du ' + (recolte.dateRecolte | date: 'dd/MM/yyyy')
+                "
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 align-middle text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                title="Modifier"
+              >
+                <app-icone-modifier />
+              </button>
+            }
+          </li>
+        }
+      </ul>
     }
-    <app-pagination
-      [page]="page()"
-      [taille]="taille()"
-      [totalElements]="totalElements()"
-      [totalPages]="totalPages()"
-      [desactive]="chargement()"
-      (pageChange)="charger($event)"
-      (tailleChange)="changerTaille($event)"
-    />
+    @if (totalElements() > 0) {
+      <app-pagination
+        [page]="page()"
+        [taille]="taille()"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        [desactive]="chargement()"
+        (pageChange)="charger($event)"
+        (tailleChange)="changerTaille($event)"
+      />
+    }
   }
 </section>

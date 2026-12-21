@@ -1,88 +1,150 @@
 <section aria-labelledby="titre-fertilisations">
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h2 id="titre-fertilisations" class="text-2xl font-bold text-slate-900">Fertilisation</h2>
-      <p class="mt-2 text-sm text-slate-600">
-        L’historique des apports effectués sur cette plantation.
-      </p>
-    </div>
-    @if (authService.possedeRole('AGRICULTEUR') && !cloturee && !erreur()) {
-      <a
-        routerLink="/fertilisations/nouvelle"
-        [queryParams]="{ plantationId: plantationId }"
-        class="rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
-        >Enregistrer une fertilisation</a
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span
+        class="flex h-10 w-10 items-center justify-center rounded-full bg-lime-50 text-lime-700"
       >
+        <app-icone-activite type="FERTILISATION" class="h-5 w-5" />
+      </span>
+      <div>
+        <h2 id="titre-fertilisations" class="text-lg font-bold text-slate-900">Fertilisations</h2>
+        @if (!chargement() && !erreur()) {
+          <p class="text-sm text-slate-500">{{ totalElements() }} apport(s) d’engrais</p>
+        }
+      </div>
+    </div>
+    @if (peutSaisir() && !erreur()) {
+      <button
+        type="button"
+        (click)="ajouter.emit()"
+        class="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Nouvelle fertilisation
+      </button>
     }
   </div>
   @if (chargement()) {
-    <p role="status" class="rounded-xl bg-white p-6 text-slate-600">
+    <p role="status" class="mt-4 rounded-xl bg-white p-6 text-slate-600">
       Chargement des fertilisations…
     </p>
   } @else if (erreur()) {
-    <p role="alert" class="rounded-xl bg-red-50 p-5 text-red-800">{{ erreur() }}</p>
-  } @else if (fertilisations().length === 0) {
-    <p
-      class="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600"
-    >
-      Aucune fertilisation enregistrée pour cette plantation.
-    </p>
+    <p role="alert" class="mt-4 rounded-xl bg-red-50 p-5 text-red-800">{{ erreur() }}</p>
   } @else {
-    <div class="space-y-4">
-      @for (fertilisation of fertilisations(); track fertilisation.id) {
-        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="font-semibold text-slate-900">
-                {{ fertilisation.nomProduit }} — {{ fertilisation.quantite | number: '1.0-3' }}
-                {{ fertilisation.unite | uniteQuantite }}
+    @if (fertilisations().length === 0) {
+      <div class="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <p class="font-medium text-slate-800">
+          Aucune fertilisation enregistrée pour cette plantation.
+        </p>
+        <p class="mt-1 text-sm text-slate-500">
+          Saisissez le produit, la dose et la méthode de chaque apport.
+        </p>
+        @if (peutSaisir()) {
+          <button
+            type="button"
+            (click)="ajouter.emit()"
+            class="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Enregistrer la première fertilisation
+          </button>
+        }
+      </div>
+    } @else {
+      <ul class="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+        @for (fertilisation of fertilisations(); track fertilisation.id) {
+          <li class="flex items-start gap-3 p-4 sm:gap-4">
+            <time
+              [attr.datetime]="fertilisation.dateFertilisation"
+              class="w-16 shrink-0 rounded-lg bg-slate-50 px-1 py-2 text-center"
+            >
+              <span class="block text-sm font-bold text-slate-900">{{
+                fertilisation.dateFertilisation | date: 'dd/MM'
+              }}</span>
+              <span class="block text-xs text-slate-500">{{
+                fertilisation.dateFertilisation | date: 'yyyy'
+              }}</span>
+            </time>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-semibold break-words text-slate-900">
+                {{ fertilisation.nomProduit }}
+                <span class="font-normal text-slate-600"
+                  >· {{ fertilisation.quantite | number: '1.0-3' }}
+                  {{ fertilisation.unite | uniteQuantite }}</span
+                >
               </h3>
-              <p class="mt-1 text-sm text-slate-500">
-                {{ fertilisation.dateFertilisation | date: 'dd/MM/yyyy' }} · Saisie par
-                {{ fertilisation.auteurPrenom }} {{ fertilisation.auteurNom }}
+              @if (fertilisation.typeEngrais || fertilisation.methodeApplication) {
+                <ul class="mt-2 flex flex-wrap gap-1.5 text-xs">
+                  @if (fertilisation.typeEngrais) {
+                    <li class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+                      <span class="text-slate-500">Engrais :</span> {{ fertilisation.typeEngrais }}
+                    </li>
+                  }
+                  @if (fertilisation.methodeApplication) {
+                    <li class="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+                      <span class="text-slate-500">Méthode :</span>
+                      {{ fertilisation.methodeApplication }}
+                    </li>
+                  }
+                </ul>
+              }
+              @if (fertilisation.commentaire) {
+                <p class="mt-2 text-sm whitespace-pre-line break-words text-slate-700">
+                  {{ fertilisation.commentaire }}
+                </p>
+              }
+              <p class="mt-2 text-xs text-slate-500">
+                Saisie par {{ fertilisation.auteurPrenom }} {{ fertilisation.auteurNom }}
               </p>
             </div>
-            @if (
-              authService.possedeRole('AGRICULTEUR') && !cloturee && !fertilisation.campagneCloturee
-            ) {
-              <a
-                [routerLink]="['/fertilisations', fertilisation.id, 'modifier']"
+            @if (peutSaisir() && !fertilisation.campagneCloturee) {
+              <button
+                type="button"
+                (click)="modifier.emit(fertilisation.id)"
                 [attr.aria-label]="
-                  'Modifier la fertilisation du ' + fertilisation.dateFertilisation
+                  'Modifier la fertilisation du ' +
+                  (fertilisation.dateFertilisation | date: 'dd/MM/yyyy')
                 "
-                class="text-sm font-semibold text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-600"
-                >Modifier</a
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 align-middle text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                title="Modifier"
               >
+                <app-icone-modifier />
+              </button>
             }
-          </div>
-          @if (fertilisation.typeEngrais) {
-            <p class="mt-2 text-sm text-slate-600">
-              <span class="font-medium">Type d’engrais :</span> {{ fertilisation.typeEngrais }}
-            </p>
-          }
-          @if (fertilisation.methodeApplication) {
-            <p class="mt-2 text-sm text-slate-600">
-              <span class="font-medium">Méthode :</span> {{ fertilisation.methodeApplication }}
-            </p>
-          }
-          @if (fertilisation.commentaire) {
-            <p class="mt-3 whitespace-pre-line break-words leading-relaxed text-slate-700">
-              {{ fertilisation.commentaire }}
-            </p>
-          }
-        </article>
-      }
-    </div>
-  }
-  @if (!erreur()) {
-    <app-pagination
-      [page]="page()"
-      [taille]="taille()"
-      [totalElements]="totalElements()"
-      [totalPages]="totalPages()"
-      [desactive]="chargement()"
-      (pageChange)="charger($event)"
-      (tailleChange)="changerTaille($event)"
-    />
+          </li>
+        }
+      </ul>
+    }
+    @if (totalElements() > 0) {
+      <app-pagination
+        [page]="page()"
+        [taille]="taille()"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        [desactive]="chargement()"
+        (pageChange)="charger($event)"
+        (tailleChange)="changerTaille($event)"
+      />
+    }
   }
 </section>

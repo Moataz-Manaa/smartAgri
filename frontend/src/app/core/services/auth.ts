@@ -2,6 +2,25 @@ import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import type Keycloak from 'keycloak-js';
 
+/**
+ * Adresse interne où revenir après la connexion.
+ * Seuls les chemins de l'application sont acceptés : une adresse externe
+ * ("//site" ou "https://...") ou la page de connexion elle-même ramène à l'accueil.
+ */
+export function adresseDeRetour(retour?: string | null): string {
+  if (
+    !retour ||
+    !retour.startsWith('/') ||
+    retour.startsWith('//') ||
+    retour.includes('\\') ||
+    retour.startsWith('/connexion')
+  ) {
+    return '/accueil';
+  }
+
+  return retour;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -30,13 +49,13 @@ export class AuthService {
     });
   }
 
-  async connecter(): Promise<void> {
+  async connecter(retour?: string | null): Promise<void> {
     if (this.keycloak === null) {
       throw new Error('Keycloak n’est pas initialisé');
     }
 
     await this.keycloak.login({
-      redirectUri: window.location.origin,
+      redirectUri: window.location.origin + adresseDeRetour(retour),
     });
   }
 

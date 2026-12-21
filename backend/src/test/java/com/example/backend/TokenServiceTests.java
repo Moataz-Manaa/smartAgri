@@ -38,7 +38,7 @@ class TokenServiceTests {
         });
         serveur.start();
         issuer = "http://127.0.0.1:" + serveur.getAddress().getPort() + "/realms/test";
-        service = new TokenServiceImpl(issuer, "smartagri-api");
+        service = new TokenServiceImpl(issuer, "smartagri-api", "");
     }
 
     @AfterAll

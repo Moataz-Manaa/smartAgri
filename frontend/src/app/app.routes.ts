@@ -17,6 +17,11 @@ import { UtilisateurListe } from './features/utilisateur/utilisateur-liste/utili
 import { UtilisateurFormulaire } from './features/utilisateur/utilisateur-formulaire/utilisateur-formulaire';
 
 export const routes: Routes = [
+  {
+    path: 'notifications',
+    loadComponent: chargerListeNotifications,
+    canActivate: [lectureGuard],
+  },
   { path: 'alertes', loadComponent: chargerListeAlertes, canActivate: [lectureGuard] },
   { path: 'alertes/:id', loadComponent: chargerDetailAlerte, canActivate: [lectureGuard] },
   {
@@ -81,6 +86,7 @@ export const routes: Routes = [
     canActivate: [agriculteurGuard],
   },
   { path: 'plantations/:id', loadComponent: chargerDetailPlantation, canActivate: [lectureGuard] },
+  { path: 'diagnostics/:id', loadComponent: chargerDetailDiagnostic, canActivate: [lectureGuard] },
   { path: 'campagnes', loadComponent: chargerListeCampagnes, canActivate: [lectureGuard] },
   {
     path: 'campagnes/nouvelle',
@@ -159,6 +165,11 @@ export const routes: Routes = [
     component: AccesRefuse,
   },
   {
+    path: 'connexion',
+    loadComponent: () =>
+      import('./features/connexion/connexion').then((module) => module.Connexion),
+  },
+  {
     path: 'affectations',
     component: AffectationGestion,
     canActivate: [adminGuard],
@@ -168,6 +179,11 @@ export const routes: Routes = [
 ];
 
 // Ces écrans sont chargés à leur ouverture pour garder un démarrage léger.
+async function chargerListeNotifications() {
+  const composant = await import('./features/notification/notification-liste/notification-liste');
+  return composant.NotificationListe;
+}
+
 async function chargerListeAlertes() {
   const composant = await import('./features/alerte/alerte-liste/alerte-liste');
   return composant.AlerteListe;
@@ -213,6 +229,11 @@ async function chargerFormulairePlantation() {
 async function chargerDetailPlantation() {
   const composant = await import('./features/plantation/plantation-detail/plantation-detail');
   return composant.PlantationDetail;
+}
+
+async function chargerDetailDiagnostic() {
+  const composant = await import('./features/diagnostic/diagnostic-detail/diagnostic-detail');
+  return composant.DiagnosticDetail;
 }
 
 async function chargerDetailParcelle() {

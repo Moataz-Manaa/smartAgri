@@ -6,10 +6,12 @@ import { Subscription } from 'rxjs';
 import { ActiviteResponse, TypeActivite } from '../../core/models/historique';
 import { HistoriqueService } from '../../core/services/historique';
 import { Pagination } from '../../shared/components/pagination/pagination';
+import { IconeActivite } from '../../shared/components/icone-activite/icone-activite';
+import { APPARENCE_ACTIVITES } from '../../shared/utils/activites';
 
 @Component({
   selector: 'app-historique-liste',
-  imports: [DatePipe, DecimalPipe, FormsModule, Pagination],
+  imports: [DatePipe, DecimalPipe, FormsModule, Pagination, IconeActivite],
   templateUrl: './historique-liste.html',
   styleUrl: './historique-liste.css',
 })
@@ -24,6 +26,7 @@ export class HistoriqueListe implements OnChanges, OnDestroy {
   taille = signal(10);
   totalElements = signal(0);
   totalPages = signal(0);
+  readonly apparence = APPARENCE_ACTIVITES;
   type: TypeActivite | '' = '';
   dateDebut = '';
   dateFin = '';

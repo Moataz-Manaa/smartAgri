@@ -7,9 +7,9 @@ export interface UtilisateurModificationRequest {
   role: RoleUtilisateur;
 }
 
+/** Pas de mot de passe : l'utilisateur le choisit depuis l'e-mail d'invitation. */
 export interface UtilisateurCreationRequest extends UtilisateurModificationRequest {
   username: string;
-  motDePasse: string;
 }
 
 export interface UtilisateurResponse {
@@ -21,4 +21,12 @@ export interface UtilisateurResponse {
   email: string;
   role: RoleUtilisateur | null;
   actif: boolean;
+  /** Présent seulement à la création : false si l'e-mail d'invitation n'est pas parti. */
+  invitationEnvoyee?: boolean;
+}
+
+/** Message affiché par la liste après la création d'un compte. */
+export interface MessageCreation {
+  succes: boolean;
+  texte: string;
 }

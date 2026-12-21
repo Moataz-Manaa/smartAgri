@@ -79,4 +79,12 @@ public class UtilisateurController {
 
         return utilisateurService.desactiver(id);
     }
+
+    /** Renvoie l'e-mail d'invitation (identifiant et lien pour choisir le mot de passe). */
+    @PostMapping("/{id}/invitation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void envoyerInvitation(
+            @PathVariable("id") Long id) {
+        utilisateurService.envoyerInvitation(id);
+    }
 }

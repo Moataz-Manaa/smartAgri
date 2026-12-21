@@ -1,0 +1,37 @@
+# SonarQube pour l'analyse de qualité du backend (pipeline Jenkins).
+# Démarrage : docker compose -f docker-compose.sonar.yml up -d   puis http://localhost:9000
+# Séparé de l'application : c'est un outil de la chaîne CI, pas un service de SmartAgri.
+name: smartagri-sonar
+
+services:
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    environment:
+      # Docker Desktop ne permet pas de régler vm.max_map_count : Elasticsearch s'en passe ainsi.
+      SONAR_SEARCH_JAVA_ADDITIONAL_OPTS: -Dnode.store.allow_mmap=false
+    volumes:
+      - sonarqube-donnees:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    ports:
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      # L'image n'a ni curl ni wget : requête HTTP écrite à la main avec bash.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /api/system/status HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status":"UP"' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  sonarqube-donnees:
+  sonarqube-extensions:
+  sonarqube-logs:
