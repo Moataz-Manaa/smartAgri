@@ -23,7 +23,7 @@ pipeline {
 
     environment {
         // Compte Docker Hub public : préfixe des images smartagri-backend, -frontend et -ml.
-        DOCKERHUB_USER = 'A_RENSEIGNER'
+        DOCKERHUB_USER = 'moataz0'
         BACKEND = 'backend'
         // Le modèle ML n'est pas dans Git : il est lu sur le poste, en lecture seule.
         SMARTAGRI_MODELE_DIR = 'C:\\Developement\\smartAgri\\datasets\\modeles\\mobilenetv2-v1'
